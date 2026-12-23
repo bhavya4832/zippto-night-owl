@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from metrics import compute_kpis, filter_orders, load_orders
+from metrics import compute_kpis, filter_orders, format_money, load_orders, margin_buildup
 
 
 def test_all_16_weeks_delivered_orders():
@@ -57,3 +57,20 @@ def test_since_launch_night_margin_by_experiment_group():
 
     assert round(compute_kpis(ctrl_night)["margin_per_order"], 2) == -8.29
     assert round(compute_kpis(free_night)["margin_per_order"], 2) == -32.93
+
+
+def test_margin_buildup_parts_add_up():
+    df = load_orders()
+
+    for band, margin in [("night", -21.52), ("day", 97.17)]:
+        parts = margin_buildup(filter_orders(df, since_launch_only=True, hour_bands=[band]))
+        total = parts.pop("Margin")
+
+        assert round(total, 2) == margin
+        assert round(sum(parts.values()), 2) == margin
+
+
+def test_format_money_uses_crore_and_lakh():
+    assert format_money(97_000_000) == "₹9.70 Cr"
+    assert format_money(2_420_000) == "₹24.20 L"
+    assert format_money(-850) == "-₹850"

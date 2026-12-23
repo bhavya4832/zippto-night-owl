@@ -1,0 +1,27 @@
+# Look of the dashboard. Streamlit's own light and dark themes, with our colours.
+[theme]
+primaryColor = "#8A6BD1"
+
+# Light: white page, light grey sidebar.
+[theme.light]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F4F6"
+textColor = "#1F2330"
+
+[theme.light.sidebar]
+backgroundColor = "#F4F4F6"
+secondaryBackgroundColor = "#FFFFFF"
+
+# Dark: near-black page, slightly lighter sidebar.
+[theme.dark]
+backgroundColor = "#0F1116"
+secondaryBackgroundColor = "#1C1F27"
+textColor = "#ECEDF1"
+
+[theme.dark.sidebar]
+backgroundColor = "#181B22"
+secondaryBackgroundColor = "#0F1116"
+
+# "viewer" hides the Deploy button and developer menu.
+[client]
+toolbarMode = "viewer"

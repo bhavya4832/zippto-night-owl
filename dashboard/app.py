@@ -1,14 +1,48 @@
-"""Zippto Night Owl — Unit Economics & Experiment Dashboard."""
+"""Zippto Night Owl dashboard: filters in the sidebar, cards on the page."""
 
-import plotly.express as px
+import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
+from plotly.subplots import make_subplots
 
-from metrics import compute_kpis, filter_orders, load_orders, summarize_by
+from metrics import (
+    compute_kpis,
+    filter_orders,
+    format_money,
+    format_rupees,
+    load_orders,
+    margin_buildup,
+    summarize_by,
+)
 
-st.set_page_config(
-    page_title="Zippto Night Owl Dashboard",
-    page_icon="🦉",
-    layout="wide",
+# Night is purple and day is coral in every chart, in light and dark mode.
+# These colours can be read on both a white and a dark page.
+NIGHT = "#8A6BD1"
+DAY = "#F2705A"
+# The experiment card compares night orders only, so it uses two purples.
+CONTROL = "#BCA9E3"
+FREE = NIGHT
+
+st.set_page_config(page_title="Zippto Night Owl", layout="wide")
+
+st.markdown(
+    """
+<style>
+.block-container {padding: 2.5rem 2rem 3rem;}
+[class*="st-key-card"] {border: 1px solid rgba(128, 128, 140, 0.3); border-radius: 12px;}
+.card-title {font-size: 1.02rem; font-weight: 600;}
+.card-subtitle {font-size: 0.82rem; opacity: 0.7; margin-bottom: 0.25rem;}
+.legend {font-size: 0.78rem; opacity: 0.85;}
+.legend span {margin-right: 0.9rem; white-space: nowrap;}
+.legend i {display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px;}
+.kpis {display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 0.9rem;
+       margin: 0.5rem 0 0.75rem;}
+.kpi-label {font-size: 0.8rem; opacity: 0.7;}
+.kpi-value {font-size: 1.55rem; font-weight: 600; white-space: nowrap;}
+.kpi-split {font-size: 0.78rem; white-space: nowrap;}
+</style>
+""",
+    unsafe_allow_html=True,
 )
 
 
@@ -17,256 +51,344 @@ def get_data():
     return load_orders()
 
 
+def card_header(title, subtitle, legend=()):
+    """Card title, grey subtitle and a small colour legend."""
+    items = "".join(f'<span><i style="background:{colour}"></i>{name}</span>' for name, colour in legend)
+    st.markdown(
+        f'<div class="card-title">{title}</div>'
+        f'<div class="card-subtitle">{subtitle}</div>'
+        f'<div class="legend">{items}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def show_chart(fig, height=300):
+    """Same plain style for every chart.
+
+    theme="streamlit" lets Streamlit colour the text, background and gridlines
+    to match light or dark mode. We only choose the bar and line colours.
+    """
+    fig.update_layout(height=height, margin=dict(l=10, r=10, t=25, b=10), showlegend=False)
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
+    st.plotly_chart(fig, width="stretch", theme="streamlit", config={"displayModeBar": False})
+
+
+# Light and dark switch. Python cannot change Streamlit's theme, so this button
+# presses the Light or Dark choice inside Streamlit's own menu (top right).
+# It also picks Light on a first visit, because Streamlit would otherwise follow
+# the computer's setting. The menu names belong to Streamlit 1.69.
+THEME_SWITCH = """
+<button id="theme-switch" type="button" style="width:100%; padding:0.45rem; cursor:pointer;
+    border:1px solid rgba(128,128,140,0.4); border-radius:8px; background:transparent;
+    color:inherit; font:inherit;">Switch light / dark</button>
+<script>
+function chooseTheme(mode) {
+  const menu = document.querySelector('[data-testid="stMainMenu"] button');
+  if (!menu) return;
+  menu.click();
+  setTimeout(() => {
+    const choice = document.querySelector('[data-testid="stMainMenuItem-theme-' + mode + '"]');
+    if (choice) choice.click();
+    if (document.querySelector('[data-testid^="stMainMenuItem-"]')) menu.click();
+  }, 150);
+}
+
+function isDark() {
+  const colour = getComputedStyle(document.querySelector('.stApp')).backgroundColor;
+  const [red, green, blue] = colour.match(/[0-9]+/g).map(Number);
+  return red + green + blue < 384;
+}
+
+document.getElementById('theme-switch').onclick = () => chooseTheme(isDark() ? 'Light' : 'Dark');
+
+// Our own note in the browser, so Light is forced only on the first visit.
+// After that Streamlit remembers the viewer's choice.
+if (!localStorage.getItem('zippto-theme-set')) {
+  localStorage.setItem('zippto-theme-set', 'yes');
+  setTimeout(() => chooseTheme('Light'), 500);
+}
+</script>
+"""
+
+
 df = get_data()
 
-st.title("Zippto Night Owl — Operations & Unit Economics")
-st.caption(
-    "Delivered, non-test orders only. Default view shows orders since launch (28 September 2026 onwards)."
-)
+# ---------------------------------------------------------------------------
+# Sidebar filters. An empty box means "all".
+# ---------------------------------------------------------------------------
+# The reset button adds 1 to this number. Every filter has the number in its key,
+# so Streamlit draws them all again with their starting values.
+st.session_state.setdefault("reset_count", 0)
 
-# ---------------------------------------------------------------------------
-# Sidebar filters
-# ---------------------------------------------------------------------------
+
+def reset_filters():
+    st.session_state["reset_count"] += 1
+
+
 with st.sidebar:
+    st.html(THEME_SWITCH, unsafe_allow_javascript=True)
     st.header("Filters")
+    n = st.session_state["reset_count"]
 
     since_launch_only = st.checkbox(
-        "Since launch only (2026-09-28+)",
-        value=True,
-        help="Uncheck to include all 16 weeks (pre-launch + post-launch).",
+        "Since launch only (28 Sep 2026 onwards)", value=True, key=f"since_{n}"
     )
-
-    available_df = df[df["since_launch"].astype(bool)] if since_launch_only else df
-
-    all_cities = sorted(df["city"].cat.categories.tolist())
-    selected_cities = st.multiselect("City", options=all_cities, default=all_cities)
-
+    selected_cities = st.multiselect(
+        "City", sorted(df["city"].cat.categories), placeholder="All cities", key=f"city_{n}"
+    )
     night_day_choice = st.radio(
-        "Night / Day",
-        options=["All", "night", "day"],
-        index=0,
-        horizontal=True,
+        "Night or day", ["All", "night", "day"], horizontal=True, key=f"period_{n}"
     )
-    selected_hour_bands = None if night_day_choice == "All" else [night_day_choice]
-
-    slot_order = [
-        "Night (00-03)",
-        "Morning (04-11)",
-        "Afternoon (12-17)",
-        "Evening (18-23)",
-    ]
-    available_slots = [s for s in slot_order if s in df["time_slot"].cat.categories]
     selected_slots = st.multiselect(
-        "Hour band", options=available_slots, default=available_slots
+        "Hour band",
+        ["Night (00-03)", "Morning (04-11)", "Afternoon (12-17)", "Evening (18-23)"],
+        placeholder="All hours",
+        key=f"slots_{n}",
     )
 
-    available_weeks = sorted(available_df["week_start"].unique().tolist())
-    selected_weeks = st.multiselect(
-        "Week (start date)", options=available_weeks, default=available_weeks
+    week_source = df[df["since_launch"]] if since_launch_only else df
+    all_weeks = sorted(week_source["week_start"].astype(str).unique())
+    first_week, last_week = st.select_slider(
+        "Week (start date)",
+        options=all_weeks,
+        value=(all_weeks[0], all_weeks[-1]),
+        format_func=lambda week: pd.Timestamp(week).strftime("%d %b"),
+        key=f"weeks_{since_launch_only}_{n}",
     )
+    selected_weeks = [week for week in all_weeks if first_week <= week <= last_week]
 
-    all_groups = sorted(df["experiment_group"].cat.categories.tolist())
     selected_groups = st.multiselect(
-        "Experiment group", options=all_groups, default=all_groups
+        "Experiment group",
+        sorted(df["experiment_group"].cat.categories),
+        placeholder="Both groups",
+        key=f"group_{n}",
     )
+
+    st.button("Reset filters", on_click=reset_filters, width="stretch")
 
 filtered = filter_orders(
     df,
     since_launch_only=since_launch_only,
     cities=selected_cities,
-    hour_bands=selected_hour_bands,
+    hour_bands=None if night_day_choice == "All" else [night_day_choice],
     time_slots=selected_slots,
     weeks=selected_weeks,
     experiment_groups=selected_groups,
 )
 
-# ---------------------------------------------------------------------------
-# Top KPI cards
-# ---------------------------------------------------------------------------
-kpis = compute_kpis(filtered)
-
-c1, c2, c3, c4, c5, c6, c7 = st.columns(7)
-c1.metric("Orders", f"{kpis['orders']:,}")
-c2.metric("GMV", f"₹{kpis['gmv']:,.0f}")
-c3.metric("Net GMV", f"₹{kpis['net_gmv']:,.0f}")
-c4.metric("AOV", f"₹{kpis['aov']:,.2f}")
-c5.metric("Margin / Order", f"₹{kpis['margin_per_order']:,.2f}")
-c6.metric("Repeat Rate", f"{kpis['repeat_rate_pct']:.2f}%")
-c7.metric("On-Time %", f"{kpis['on_time_pct']:.2f}%")
+st.title("Zippto Night Owl")
+st.caption("Delivered, non-test orders only. Night is 00:00 to 04:00 IST.")
 
 if filtered.empty:
-    st.warning("No orders match the current filter selection.")
+    st.warning("No orders match the current filters. Change them or press Reset filters.")
     st.stop()
 
-# ---------------------------------------------------------------------------
-# Method note (matching notebooks/04_unit_economics.ipynb)
-# ---------------------------------------------------------------------------
-with st.expander("How margin, net GMV, and night store cost are calculated", expanded=False):
-    st.markdown(
-        """
-- **Scope:** Delivered, non-test orders only (`status == "DELIVERED"` and `is_test == False`).
-- **Net GMV:** `GMV − refund_amount` (refunds belong to their original order).
-- **Contribution margin per order** (same method as `notebooks/04_unit_economics.ipynb`):
-  `22% × (GMV − discount) + delivery_fee − rider_cost (by hour) − ₹7 packaging − night_store_cost`
-- **Night store cost:** ₹2,300 per night-enabled store per night since launch (16 night stores × 56 nights = ₹20,60,800 total), split evenly across that city's night orders since launch. Day orders have ₹0 store cost allocated (no day store cost is given).
-- **Refunds & margin:** Refunds are not subtracted from contribution margin, matching `notebooks/04_unit_economics.ipynb`.
-        """
-    )
+night = filtered[filtered["hour_band"] == "night"]
+day = filtered[filtered["hour_band"] == "day"]
+
+# If the filters leave one side with no orders, its legend entry and KPI line are hidden.
+night_day_legend = []
+if not night.empty:
+    night_day_legend.append(("Night", NIGHT))
+if not day.empty:
+    night_day_legend.append(("Day", DAY))
 
 # ---------------------------------------------------------------------------
-# Charts by Week
+# KPI card
 # ---------------------------------------------------------------------------
-st.subheader("Weekly Trends (Night vs Day)")
+total_kpis = compute_kpis(filtered)
+night_kpis = compute_kpis(night)
+day_kpis = compute_kpis(day)
 
-weekly = summarize_by(filtered, ["week_start", "hour_band"]).sort_values("week_start")
+kpi_list = [
+    ("Orders", "orders", lambda v: f"{v:,}"),
+    ("GMV", "gmv", format_money),
+    ("Net GMV", "net_gmv", format_money),
+    ("AOV", "aov", format_rupees),
+    ("Margin per order", "margin_per_order", format_rupees),
+    ("Repeat rate", "repeat_rate_pct", lambda v: f"{v:.2f}%"),
+    ("On-time", "on_time_pct", lambda v: f"{v:.2f}%"),
+]
 
-col_w1, col_w2 = st.columns(2)
-with col_w1:
-    fig_w_orders = px.bar(
-        weekly,
-        x="week_start",
-        y="orders",
-        color="hour_band",
-        barmode="group",
-        title="Delivered Orders by Week",
-        labels={"week_start": "Week", "orders": "Orders", "hour_band": "Period"},
-        color_discrete_map={"night": "#1f4e79", "day": "#7fb3d5"},
-    )
-    st.plotly_chart(fig_w_orders, use_container_width=True)
-
-with col_w2:
-    fig_w_margin = px.line(
-        weekly,
-        x="week_start",
-        y="margin_per_order",
-        color="hour_band",
-        markers=True,
-        title="Contribution Margin per Order (₹) by Week",
-        labels={
-            "week_start": "Week",
-            "margin_per_order": "Margin / Order (₹)",
-            "hour_band": "Period",
-        },
-        color_discrete_map={"night": "#c0392b", "day": "#27ae60"},
-    )
-    fig_w_margin.add_hline(y=0, line_dash="dash", line_color="gray")
-    st.plotly_chart(fig_w_margin, use_container_width=True)
-
-# ---------------------------------------------------------------------------
-# City overview + Drill-down: City -> Store -> Hour
-# ---------------------------------------------------------------------------
-st.subheader("City Performance & Drill-Down (City → Store → Hour)")
-
-city_summary = summarize_by(filtered, ["city"]).sort_values("orders", ascending=False)
-
-col_c1, col_c2 = st.columns(2)
-with col_c1:
-    fig_city_orders = px.bar(
-        city_summary,
-        x="city",
-        y="orders",
-        color="margin_per_order",
-        color_continuous_scale="RdYlGn",
-        title="Orders & Margin per Order by City",
-        labels={"city": "City", "orders": "Orders", "margin_per_order": "Margin / Order (₹)"},
-    )
-    st.plotly_chart(fig_city_orders, use_container_width=True)
-
-with col_c2:
-    st.dataframe(
-        city_summary.style.format(
-            {
-                "orders": "{:,}",
-                "gmv": "₹{:,.0f}",
-                "net_gmv": "₹{:,.0f}",
-                "aov": "₹{:,.2f}",
-                "margin_per_order": "₹{:,.2f}",
-                "on_time_pct": "{:.2f}%",
-                "repeat_rate_pct": "{:.2f}%",
-            }
-        ),
-        use_container_width=True,
-        hide_index=True,
+cells = ""
+for label, name, show in kpi_list:
+    night_line = f'<div class="kpi-split" style="color:{NIGHT}">Night {show(night_kpis[name])}</div>'
+    day_line = f'<div class="kpi-split" style="color:{DAY}">Day {show(day_kpis[name])}</div>'
+    cells += (
+        f'<div><div class="kpi-label">{label}</div>'
+        f'<div class="kpi-value">{show(total_kpis[name])}</div>'
+        f'{"" if night.empty else night_line}'
+        f'{"" if day.empty else day_line}</div>'
     )
 
-# Level 2: City -> Store
-city_options = city_summary["city"].astype(str).tolist()
-drill_city = st.selectbox("Drill down into City (to see Stores)", options=city_options)
-
-city_df = filtered[filtered["city"].astype(str) == drill_city]
-store_summary = summarize_by(city_df, ["store_id"]).sort_values("orders", ascending=False)
-
-col_s1, col_s2 = st.columns(2)
-with col_s1:
-    fig_store = px.bar(
-        store_summary,
-        x="store_id",
-        y="margin_per_order",
-        color="on_time_pct",
-        title=f"Stores in {drill_city}: Margin per Order (₹)",
-        labels={
-            "store_id": "Store",
-            "margin_per_order": "Margin / Order (₹)",
-            "on_time_pct": "On-Time %",
-        },
-        color_continuous_scale="Blues",
+with st.container(border=True, key="card_kpi"):
+    card_header(
+        "Key figures",
+        "Current selection. Repeat rate is the share of customers with 2 or more orders "
+        "in that group of orders.",
+        night_day_legend,
     )
-    fig_store.add_hline(y=0, line_dash="dash", line_color="gray")
-    st.plotly_chart(fig_store, use_container_width=True)
+    st.markdown(f'<div class="kpis">{cells}</div>', unsafe_allow_html=True)
 
-with col_s2:
-    st.dataframe(
-        store_summary.style.format(
-            {
-                "orders": "{:,}",
-                "gmv": "₹{:,.0f}",
-                "net_gmv": "₹{:,.0f}",
-                "aov": "₹{:,.2f}",
-                "margin_per_order": "₹{:,.2f}",
-                "on_time_pct": "{:.2f}%",
-                "repeat_rate_pct": "{:.2f}%",
-            }
-        ),
-        use_container_width=True,
-        hide_index=True,
-    )
-
-# Level 3: Store -> Hour
-store_options = store_summary["store_id"].astype(str).tolist()
-drill_store = st.selectbox(
-    f"Drill down into Store in {drill_city} (to see Hours 00–23)", options=store_options
+st.info(
+    "Store cost per night order is averaged over the whole period for each city, "
+    "so weekly margins are approximate."
 )
 
-store_df = city_df[city_df["store_id"].astype(str) == drill_store]
-hour_summary = summarize_by(store_df, ["hour"]).sort_values("hour")
+# ---------------------------------------------------------------------------
+# Row 1: weekly orders, weekly margin, night margin by city
+# ---------------------------------------------------------------------------
+weekly = summarize_by(filtered, ["week_start", "hour_band"])
+weekly["week_start"] = weekly["week_start"].astype(str)
+weekly = weekly.sort_values("week_start")
 
-col_h1, col_h2 = st.columns(2)
-with col_h1:
-    fig_hour = px.bar(
-        hour_summary,
-        x="hour",
-        y="orders",
-        color="margin_per_order",
-        color_continuous_scale="RdYlGn",
-        title=f"Hourly Orders & Margin for Store {drill_store}",
-        labels={"hour": "Hour of Day (IST)", "orders": "Orders", "margin_per_order": "Margin / Order (₹)"},
-    )
-    fig_hour.update_xaxes(dtick=1)
-    st.plotly_chart(fig_hour, use_container_width=True)
+col1, col2, col3 = st.columns(3)
 
-with col_h2:
+with col1, st.container(border=True, key="card_orders", height="stretch"):
+    card_header("Orders by week", "Delivered orders, by week start date", night_day_legend)
+    fig = go.Figure()
+    for band, colour in [("night", NIGHT), ("day", DAY)]:
+        part = weekly[weekly["hour_band"] == band]
+        if part.empty:
+            continue
+        fig.add_bar(x=pd.to_datetime(part["week_start"]).dt.strftime("%d %b"), y=part["orders"],
+                    name=band, marker_color=colour)
+    fig.update_xaxes(type="category", categoryorder="array",
+                     categoryarray=[pd.Timestamp(w).strftime("%d %b") for w in selected_weeks])
+    show_chart(fig)
+
+with col2, st.container(border=True, key="card_margin_week", height="stretch"):
+    card_header("Margin per order by week", "Contribution margin, rupees", night_day_legend)
+    fig = go.Figure()
+    for band, colour in [("night", NIGHT), ("day", DAY)]:
+        part = weekly[weekly["hour_band"] == band]
+        if part.empty:
+            continue
+        fig.add_scatter(x=pd.to_datetime(part["week_start"]).dt.strftime("%d %b"),
+                        y=part["margin_per_order"], name=band, mode="lines+markers",
+                        line=dict(color=colour, width=2))
+    fig.update_xaxes(type="category", categoryorder="array",
+                     categoryarray=[pd.Timestamp(w).strftime("%d %b") for w in selected_weeks])
+    fig.update_yaxes(rangemode="tozero")
+    show_chart(fig)
+
+with col3, st.container(border=True, key="card_city", height="stretch"):
+    card_header("Night margin per order by city", "Night orders only, rupees",
+                [] if night.empty else [("Night", NIGHT)])
+    if night.empty:
+        st.caption("No night orders in this selection.")
+    else:
+        city_night = summarize_by(night, ["city"]).sort_values("margin_per_order", ascending=False)
+        values = city_night["margin_per_order"]
+        fig = go.Figure(
+            go.Bar(
+                x=values,
+                y=city_night["city"].astype(str),
+                orientation="h",
+                marker_color=NIGHT,
+                text=[format_rupees(v) for v in values],
+                textposition="outside",
+                cliponaxis=False,
+            )
+        )
+        # Leave room beside the bars for the value labels.
+        low, high = min(values.min(), 0), max(values.max(), 0)
+        room = (high - low) * 0.35
+        fig.update_xaxes(range=[low - room if low < 0 else 0, high + room if high > 0 else 0],
+                         nticks=5)
+        show_chart(fig)
+
+# ---------------------------------------------------------------------------
+# Row 2: margin build-up and the experiment
+# ---------------------------------------------------------------------------
+col1, col2 = st.columns(2)
+
+with col1, st.container(border=True, key="card_buildup", height="stretch"):
+    card_header("Margin build-up per order",
+                "Average rupees per order. Costs point down and the parts add up to margin.",
+                night_day_legend)
+    fig = go.Figure()
+    for label, part, colour in [("night", night, NIGHT), ("day", day, DAY)]:
+        if part.empty:
+            continue
+        parts = margin_buildup(part)
+        fig.add_bar(x=list(parts.keys()), y=list(parts.values()), name=label, marker_color=colour,
+                    text=[f"{round(v)}" for v in parts.values()], textposition="outside", cliponaxis=False)
+    show_chart(fig, height=340)
+
+with col2, st.container(border=True, key="card_experiment", height="stretch"):
+    card_header("Control against free delivery",
+                "Night orders only. Margin includes store cost. The per-user test result is in "
+                "reports/experiment.md.",
+                [] if night.empty else [("Control", CONTROL), ("Free delivery", FREE)])
+    if night.empty:
+        st.caption("No night orders in this selection.")
+    else:
+        groups = summarize_by(night, ["experiment_group"])
+        groups["experiment_group"] = groups["experiment_group"].astype(str)
+        names = groups["experiment_group"].map({"control": "Control", "free_delivery": "Free delivery"})
+        colours = groups["experiment_group"].map({"control": CONTROL, "free_delivery": FREE})
+        fig = make_subplots(rows=1, cols=2, subplot_titles=["Night orders", "Night margin per order"],
+                            horizontal_spacing=0.14)
+        fig.add_bar(row=1, col=1, x=names, y=groups["orders"], marker_color=colours,
+                    text=[f"{v:,}" for v in groups["orders"]], textposition="outside", cliponaxis=False)
+        fig.add_bar(row=1, col=2, x=names, y=groups["margin_per_order"], marker_color=colours,
+                    text=[format_rupees(v) for v in groups["margin_per_order"]],
+                    textposition="outside", cliponaxis=False)
+        fig.update_annotations(font_size=12)
+        show_chart(fig, height=340)
+
+# ---------------------------------------------------------------------------
+# Drill-down table: city -> store -> hour
+# ---------------------------------------------------------------------------
+with st.container(border=True, key="card_drill"):
+    card_header("Drill-down: city, store, hour",
+                "Pick a city to see its stores, then a store to see its hours. "
+                "Repeat rate is counted inside each row.")
+
+    pick1, pick2 = st.columns(2)
+    city_names = sorted(filtered["city"].astype(str).unique())
+    drill_city = pick1.selectbox("City", ["All cities"] + city_names, key=f"drill_city_{n}")
+
+    level, level_label, table_rows = "city", "City", filtered
+    if drill_city != "All cities":
+        city_rows = filtered[filtered["city"] == drill_city]
+        store_names = sorted(city_rows["store_id"].astype(str).unique())
+        drill_store = pick2.selectbox("Store", ["All stores"] + store_names,
+                                      key=f"drill_store_{n}_{drill_city}")
+        level, level_label, table_rows = "store_id", "Store", city_rows
+        if drill_store != "All stores":
+            level, level_label = "hour", "Hour (IST)"
+            table_rows = city_rows[city_rows["store_id"] == drill_store]
+
+    table = summarize_by(table_rows, [level]).sort_values(level)
+    table["gmv"] = table["gmv"].map(format_money)
+    table["net_gmv"] = table["net_gmv"].map(format_money)
+    table = table.rename(columns={
+        level: level_label, "orders": "Orders", "gmv": "GMV", "net_gmv": "Net GMV", "aov": "AOV",
+        "margin_per_order": "Margin per order", "on_time_pct": "On-time",
+        "repeat_rate_pct": "Repeat rate",
+    })
     st.dataframe(
-        hour_summary.style.format(
-            {
-                "orders": "{:,}",
-                "gmv": "₹{:,.0f}",
-                "net_gmv": "₹{:,.0f}",
-                "aov": "₹{:,.2f}",
-                "margin_per_order": "₹{:,.2f}",
-                "on_time_pct": "{:.2f}%",
-                "repeat_rate_pct": "{:.2f}%",
-            }
-        ),
-        use_container_width=True,
+        table.style.format({
+            "Orders": "{:,}", "AOV": format_rupees, "Margin per order": format_rupees,
+            "On-time": "{:.2f}%", "Repeat rate": "{:.2f}%",
+        }),
+        width="stretch",
         hide_index=True,
+    )
+
+with st.expander("How margin, net GMV and night store cost are calculated"):
+    st.markdown(
+        """
+- **Scope:** delivered, non-test orders only.
+- **Net GMV:** GMV minus refunds (a refund belongs to its original order).
+- **Margin per order** (same method as `notebooks/04_unit_economics.ipynb`):
+  22% x (GMV - discount) + delivery fee - rider cost by hour - ₹7 packaging - night store cost.
+- **Night store cost:** ₹2,300 per night-enabled store per night since launch
+  (16 stores x 56 nights = ₹20,60,800), split evenly over that city's night orders since launch.
+  Filters do not re-split it. No day store cost is given.
+- **Refunds** are not subtracted from margin.
+"""
     )

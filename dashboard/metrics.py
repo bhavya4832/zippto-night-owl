@@ -105,3 +105,32 @@ def summarize_by(df: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
     repeat_df["repeat_rate_pct"] = repeat_df["repeat_rate_pct"] * 100.0
 
     return grouped.merge(repeat_df, on=group_cols, how="left")
+
+
+def margin_buildup(df: pd.DataFrame) -> dict[str, float]:
+    """Average margin parts per order. Costs are negative, so the parts add up to margin."""
+    return {
+        "Goods margin": float(df["goods_margin"].mean()),
+        "Delivery fee": float(df["delivery_fee"].mean()),
+        "Rider": -float(df["rider_cost"].mean()),
+        "Packaging": -float(df["packaging_cost"].mean()),
+        "Store cost": -float(df["store_cost"].mean()),
+        "Margin": float(df["margin"].mean()),
+    }
+
+
+def format_money(value: float) -> str:
+    """Short rupee text: crore or lakh for large amounts."""
+    sign = "-" if value < 0 else ""
+    size = abs(value)
+    if size >= 1_00_00_000:
+        return f"{sign}₹{size / 1_00_00_000:,.2f} Cr"
+    if size >= 1_00_000:
+        return f"{sign}₹{size / 1_00_000:,.2f} L"
+    return f"{sign}₹{size:,.0f}"
+
+
+def format_rupees(value: float) -> str:
+    """Rupees with two decimals, for per-order amounts."""
+    sign = "-" if value < 0 else ""
+    return f"{sign}₹{abs(value):,.2f}"
