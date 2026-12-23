@@ -29,6 +29,7 @@ Use `python -m nbconvert`, not `python -m jupyter`, because `jupyter` can start 
 - Raw 340,249 rows; canonical 336,547; business 335,647; delivered 316,981.
 - First answers to the 12 questions (notebook 03).
 - M2 unit economics: `notebooks/04_unit_economics.ipynb` (prints "M2 PASSED"), report `reports/unit_economics.md`, chart `reports/unit_economics_margin.png`.
+- M4 experiment readout: `notebooks/05_experiment.ipynb` (prints "M4 PASSED"), report `reports/experiment.md`, chart `reports/experiment_weekly.png`.
 
 ## Rules already decided
 - Night = 00:00 to 04:00 IST. Since launch = 2026-09-28 onwards.
@@ -38,14 +39,17 @@ Use `python -m nbconvert`, not `python -m jupyter`, because `jupyter` can start 
 - Night store cost = 2,300 per night-enabled store per night, spread over that city's night orders.
 - No day store cost is given. Refunds are not subtracted from margin (show as a sensitivity).
 
-## Current results (check against notebook 03)
+## Current results (check against notebooks 03, 04, 05)
 - Night margin per order -21.52 (about +48.71 before store cost); day 97.17.
-- Night orders per assigned user: free delivery 0.747, control 0.650 (+14.85%, NOT yet tested).
+- Night orders per assigned user: free delivery 0.747, control 0.650, lift +14.85% (95% CI +10.1% to +19.9%, p<0.001).
+- Night margin per assigned user (before store cost): free 27.82, control 40.30, difference -12.48 (CI -14.17 to -10.83). Total margin per user -7.47 (CI -13.77 to -1.20).
+- Novelty: weekly lift falls from +37% (week 1) to about 0% (week 8). Conversion barely moved (+0.35 points, not significant).
+- Randomisation: sizes fine, but share who ordered before launch (p 0.003) and signup age (p 0.013) are uneven. Adjusting for them does not change the result.
 - The experiment changed only the night fee: control paid 25, free group 0. Day fee was 15 for both.
 
 ## To do, in order
 1. Check the "Dataset" button for v1.1. If it differs from the v1 CSVs now in `data/raw/`, replace them and rerun everything.
 2. Margin by hour band and city (M2): DONE, see notebook 04.
-3. NEXT: Experiment (M4): randomisation check; conversion, frequency, AOV and margin per user with confidence intervals; novelty effect by week.
-4. Dashboard (M5): Streamlit is one option. It must read a small committed data file, and filter by city, hour band, week and group with drill-down.
+3. Experiment (M4): DONE, see notebook 05 and `reports/experiment.md`.
+4. NEXT: Dashboard (M5): Streamlit is one option. It must read a small committed data file, and filter by city, hour band, week and group with drill-down.
 5. Report with the 12 answers, 1-page CFO memo and AI-use note. Public README.
