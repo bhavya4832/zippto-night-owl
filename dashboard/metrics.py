@@ -1,0 +1,107 @@
+"""Shared metric and aggregation helpers for the Zippto Night Owl dashboard."""
+
+from pathlib import Path
+
+import pandas as pd
+
+PARQUET_PATH = Path(__file__).resolve().parent / "orders_dashboard.parquet"
+
+
+def load_orders(path: Path = PARQUET_PATH) -> pd.DataFrame:
+    """Load the pre-built Parquet dataset."""
+    return pd.read_parquet(path)
+
+
+def filter_orders(
+    df: pd.DataFrame,
+    *,
+    since_launch_only: bool = True,
+    cities: list[str] | None = None,
+    hour_bands: list[str] | None = None,
+    time_slots: list[str] | None = None,
+    weeks: list[str] | None = None,
+    experiment_groups: list[str] | None = None,
+) -> pd.DataFrame:
+    """Filter orders according to the dashboard sidebar controls."""
+    mask = pd.Series(True, index=df.index)
+    if since_launch_only:
+        mask &= df["since_launch"].astype(bool)
+    if cities:
+        mask &= df["city"].isin(cities)
+    if hour_bands:
+        mask &= df["hour_band"].isin(hour_bands)
+    if time_slots:
+        mask &= df["time_slot"].isin(time_slots)
+    if weeks:
+        mask &= df["week_start"].isin(weeks)
+    if experiment_groups:
+        mask &= df["experiment_group"].isin(experiment_groups)
+    return df.loc[mask]
+
+
+def compute_kpis(df: pd.DataFrame) -> dict[str, float]:
+    """Compute top-level KPIs for any filtered order selection."""
+    if df.empty:
+        return {
+            "orders": 0,
+            "gmv": 0.0,
+            "net_gmv": 0.0,
+            "aov": 0.0,
+            "margin_per_order": 0.0,
+            "repeat_rate_pct": 0.0,
+            "on_time_pct": 0.0,
+        }
+
+    orders_per_customer = df.groupby("customer_id", observed=True).size()
+    repeat_rate_pct = float((orders_per_customer >= 2).mean() * 100.0)
+
+    return {
+        "orders": int(len(df)),
+        "gmv": float(df["gmv"].sum()),
+        "net_gmv": float(df["net_gmv"].sum()),
+        "aov": float(df["gmv"].mean()),
+        "margin_per_order": float(df["margin"].mean()),
+        "repeat_rate_pct": repeat_rate_pct,
+        "on_time_pct": float(df["on_time"].mean() * 100.0),
+    }
+
+
+def summarize_by(df: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
+    """Aggregate all dashboard metrics by one or more grouping columns."""
+    if df.empty:
+        return pd.DataFrame(
+            columns=group_cols
+            + [
+                "orders",
+                "gmv",
+                "net_gmv",
+                "aov",
+                "margin_per_order",
+                "on_time_pct",
+                "repeat_rate_pct",
+            ]
+        )
+
+    grouped = df.groupby(group_cols, observed=True, as_index=False).agg(
+        orders=("order_id", "count"),
+        gmv=("gmv", "sum"),
+        net_gmv=("net_gmv", "sum"),
+        aov=("gmv", "mean"),
+        margin_per_order=("margin", "mean"),
+        on_time_pct=("on_time", lambda s: float(s.mean() * 100.0)),
+    )
+
+    cust_counts = (
+        df.groupby(group_cols + ["customer_id"], observed=True)
+        .size()
+        .reset_index(name="cust_orders")
+    )
+    cust_counts["is_repeat"] = cust_counts["cust_orders"] >= 2
+    repeat_df = (
+        cust_counts.groupby(group_cols, observed=True, as_index=False)["is_repeat"]
+        .mean()
+        .rename(columns={"is_repeat": "repeat_rate_pct"})
+    )
+    repeat_df["repeat_rate_pct"] = repeat_df["repeat_rate_pct"] * 100.0
+
+    return grouped.merge(repeat_df, on=group_cols, how="left")
