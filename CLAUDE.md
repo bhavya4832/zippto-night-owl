@@ -24,6 +24,9 @@ Use the venv, not the system Python. Command, from the project root:
 `cd notebooks` then `..\venv\Scripts\python.exe -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=zippto-venv 01_data_exploration.ipynb` (same for 02 and 03).
 Use `python -m nbconvert`, not `python -m jupyter`, because `jupyter` can start the system Python. The `zippto-venv` kernel lives inside `venv/`. In VS Code or Jupyter, pick "Python (zippto venv)".
 
+## Rebuild everything
+`venv\Scripts\python.exe run_pipeline.py` starts from `data/raw/`, runs notebooks 02 to 05, runs `sql/q01.sql` to `q12.sql` and saves `reports/answers.csv`. Q10 and Q11 count from the raw file, the other queries read the cleaned files.
+
 ## Done
 - Data cleaning and validation. Report: `reports/data_quality_report.md` (notebook 02 also writes a copy to `data/processed/`).
 - Raw 340,249 rows; canonical 336,547; business 335,647; delivered 316,981.
@@ -48,7 +51,7 @@ Use `python -m nbconvert`, not `python -m jupyter`, because `jupyter` can start 
 - The experiment changed only the night fee: control paid 25, free group 0. Day fee was 15 for both.
 
 ## To do, in order
-1. Check the "Dataset" button for v1.1. If it differs from the v1 CSVs now in `data/raw/`, replace them and rerun everything.
+1. Check the "Dataset" button for v1.1: DONE on 2026-12-23. The data files are byte-identical to `data/raw/`; v1.1 only adds `questions.md` and a README (copy in `data/v1.1_check/`, not committed). No rerun needed.
 2. Margin by hour band and city (M2): DONE, see notebook 04.
 3. Experiment (M4): DONE, see notebook 05 and `reports/experiment.md`.
 4. NEXT: Dashboard (M5): Streamlit is one option. It must read a small committed data file, and filter by city, hour band, week and group with drill-down.

@@ -12,3 +12,4 @@ __pycache__/
 # virtual environment and data folders
 venv/
 data/
+!reports/answers.csv

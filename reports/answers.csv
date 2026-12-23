@@ -1,0 +1,25 @@
+question,item,value,question_text,query_file
+Q1,delivered_orders,316981.0,Q1: How many delivered orders are there after cleaning (all 16 weeks)?,sql/q01.sql
+Q2,Bengaluru,32123771.74,"Q2: Net GMV (GMV minus refunds) by city since launch, ranked.",sql/q02.sql
+Q2,Mumbai,29164027.49,"Q2: Net GMV (GMV minus refunds) by city since launch, ranked.",sql/q02.sql
+Q2,Gurugram,17017372.66,"Q2: Net GMV (GMV minus refunds) by city since launch, ranked.",sql/q02.sql
+Q2,Hyderabad,16815852.52,"Q2: Net GMV (GMV minus refunds) by city since launch, ranked.",sql/q02.sql
+Q3,night_share_pct,16.89,Q3: Share of orders since launch that are night orders (%).,sql/q03.sql
+Q4,night,475.08,Q4: Average order value (GMV) of night and of day orders since launch.,sql/q04.sql
+Q4,day,575.3,Q4: Average order value (GMV) of night and of day orders since launch.,sql/q04.sql
+Q5,night,80.31,Q5: On-time % (delivered within the promised minutes) for night and day orders since launch.,sql/q05.sql
+Q5,day,66.58,Q5: On-time % (delivered within the promised minutes) for night and day orders since launch.,sql/q05.sql
+Q6,night,-21.52,Q6: Contribution margin per order for night and day orders since launch.,sql/q06.sql
+Q6,day,97.17,Q6: Contribution margin per order for night and day orders since launch.,sql/q06.sql
+Q7,Hyderabad,-52.14,Q7: Which city has the most negative contribution margin per night order? (first row = answer),sql/q07.sql
+Q7,Gurugram,-50.65,Q7: Which city has the most negative contribution margin per night order? (first row = answer),sql/q07.sql
+Q7,Mumbai,-9.41,Q7: Which city has the most negative contribution margin per night order? (first row = answer),sql/q07.sql
+Q7,Bengaluru,-1.77,Q7: Which city has the most negative contribution margin per night order? (first row = answer),sql/q07.sql
+Q8,night_repeat_pct,85.72,"Q8: Night repeat rate: of customers with a night order since launch, % who placed 2 or more.",sql/q08.sql
+Q9,night,2.719,Q9: Refund rate (refunded GMV as % of GMV) for night and day orders since launch.,sql/q09.sql
+Q9,day,1.81,Q9: Refund rate (refunded GMV as % of GMV) for night and day orders since launch.,sql/q09.sql
+Q10,duplicate_rows,3702.0,Q10: How many duplicate order rows were removed?,sql/q10.sql
+Q11,utc_rows,102224.0,Q11: How many raw rows have timestamps stamped in UTC?,sql/q11.sql
+Q12,free_delivery,0.7467,"Q12: Night orders per assigned user since launch, free delivery vs control, and the % lift.",sql/q12.sql
+Q12,control,0.6501,"Q12: Night orders per assigned user since launch, free delivery vs control, and the % lift.",sql/q12.sql
+Q12,lift_pct,14.85,"Q12: Night orders per assigned user since launch, free delivery vs control, and the % lift.",sql/q12.sql
