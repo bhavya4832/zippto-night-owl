@@ -1,0 +1,14 @@
+# data: large, and recreated by notebook 02
+*.zip
+*.csv
+zippto_data/
+zippto_processed/
+# challenge brief
+project_brief.txt
+# local Python files
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+# virtual environment and data folders
+venv/
+data/
