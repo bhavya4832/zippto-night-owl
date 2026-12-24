@@ -90,8 +90,41 @@
       <h2 class="title">Which hours make money?</h2>
       <p class="lede">Contribution margin per order, by hour of the day (IST). Night hours carry a higher rider cost and the night store cost.</p>
       <div class="chips" id="hour-cities" role="group" aria-label="City"></div>
-      <div class="timetable" id="hours"></div>
-      <p class="hour-read" id="hour-read" aria-live="polite"></p>
+      <div class="money-grid">
+        <article class="pass clock">
+          <div id="scene"></div>
+          <div class="pass-body">
+            <div class="clock-line"><span class="flaps" id="clock-hour"></span><span class="flaps" id="clock-margin"></span></div>
+            <p class="hour-read" id="hour-read" aria-live="polite"></p>
+            <button class="action" data-action="day"><span data-icon="play"></span>Play the whole day</button>
+          </div>
+        </article>
+        <div class="timetable" id="hours"></div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-controls">
+          <h3>Break-even lab</h3>
+          <p id="lab-city"></p>
+          <label>Night delivery fee per order <b data-shows="fee"></b><input type="range" data-lab="fee" min="0" max="80" step="any"></label>
+          <label>Rider cost per order <b data-shows="rider"></b><input type="range" data-lab="rider" min="20" max="90" step="any"></label>
+          <label>Store cost per store, per night <b data-shows="store"></b><input type="range" data-lab="store" min="0" max="2300" step="100"></label>
+          <div class="lab-buttons">
+            <button class="action" data-action="even">Find the break-even fee</button>
+            <button class="reset" data-action="today">Back to today</button>
+          </div>
+        </div>
+        <div class="lab-result" aria-live="polite">
+          <p>Margin per night order</p>
+          <span class="flaps" id="lab-margin"></span>
+          <div class="gauge" aria-hidden="true"><span>Loses</span><span>Earns</span><i></i><b id="lab-marker"></b></div>
+          <p id="lab-say"></p>
+          <div id="lab-parts"></div>
+          <p class="note">What-if arithmetic, not a forecast: it assumes the same orders still come in. A higher fee would lose some orders,
+            so the ₹25 plan on the Decision page shows lower figures.</p>
+        </div>
+      </div>
+
       <div class="two-passes" id="buildups"></div>
       <p class="fine">Margin = 22% × (GMV − discount) + delivery fee − rider cost by hour − ₹7 packaging − night store cost
         (₹2,300 per night-enabled store per night, split over that city's night orders). Refunds are not subtracted. No day store cost is given.</p>

@@ -205,6 +205,70 @@ function drawHabit(root, data, ui) {
 }
 
 // ---------- Gate 3: the money ----------
+// A small sky for the chosen hour: the sun crosses it from 06:00 to 18:00, the moon the rest of the time.
+function scene(hour) {
+  const daytime = hour >= 6 && hour < 18;
+  const way = ((hour + (daytime ? -6 : 6)) % 24) / 12; // 0 = rising, 1 = setting
+  const x = 30 + way * 240, y = 100 - Math.sin(way * Math.PI) * 68;
+  const sky = daytime ? (hour < 9 || hour >= 16 ? "#ffcfa8" : "#ffe7a3") : (hour < 4 ? "#1d6f69" : "#4f9a8c");
+  const stars = daytime ? "" : [[40, 30], [85, 18], [130, 40], [190, 22], [250, 46], [270, 18]]
+    .map(([sx, sy]) => `<circle cx="${sx}" cy="${sy}" r="1.8" fill="#fff8ea"/>`).join("");
+  const body = daytime ? `<circle cx="${x}" cy="${y}" r="17" fill="#f29b2c"/>`
+    : `<path transform="translate(${x - 14} ${y - 14})" d="M16 0a15 15 0 1 0 15 21A13 13 0 0 1 16 0Z" fill="#fff3c4"/>`;
+  return `<svg viewBox="0 0 300 130" aria-hidden="true"><rect width="300" height="130" fill="${sky}"/>${stars}${body}
+    <path d="M0 108q70-24 150-4t150-8v34H0Z" fill="#2d2542" opacity="0.85"/></svg>`;
+}
+
+function drawClock(root, data, ui) {
+  const rows = data.hours[ui.hourCity];
+  const row = rows.find((h) => h.hour === ui.hour);
+  const name = `${String(ui.hour).padStart(2, "0")}:00`;
+  root.querySelector("#scene").innerHTML = scene(ui.hour);
+  flap(root.querySelector("#clock-hour"), name);
+  flap(root.querySelector("#clock-margin"), row ? rupees(row.margin) : "CLOSED");
+  root.querySelector("#clock-margin").classList.toggle("loss", !!row && row.margin < 0);
+  root.querySelector("#hour-read").textContent = row
+    ? `${row.margin < 0 ? "Each order loses" : "Each order earns"} this much at ${name} (${ui.hourCity}, ${whole(row.orders)} orders).`
+    : `No orders at ${name} in ${ui.hourCity}.`;
+  root.querySelectorAll(".hour").forEach((c) => c.classList.toggle("now", Number(c.dataset.hour) === ui.hour));
+}
+
+// The break-even lab: the same margin formula, with three numbers you can change.
+// null in ui.lab means "leave it as it is today".
+function labFigures(data, ui) {
+  const city = data.cities.find((c) => c.name === ui.hourCity);
+  const today = city ? city.parts : data.night.parts;
+  const fee = ui.lab.fee ?? today["Delivery fee"];
+  const rider = ui.lab.rider ?? -today["Rider"];
+  const store = ui.lab.store ?? 2300;
+  const parts = {
+    "Goods margin": today["Goods margin"], "Delivery fee": fee, "Rider": -rider,
+    "Packaging": today["Packaging"], "Store cost": today["Store cost"] * (store / 2300),
+  };
+  const margin = Object.values(parts).reduce((sum, v) => sum + v, 0);
+  const orders = city ? city.today_orders : data.cities.reduce((sum, c) => sum + c.today_orders, 0);
+  return { fee, rider, store, parts, margin, orders };
+}
+
+function drawLab(root, data, ui) {
+  const lab = labFigures(data, ui);
+  root.querySelector("#lab-city").textContent = `${ui.hourCity}, night orders. Drag a number and watch the result.`;
+  ["fee", "rider", "store"].forEach((key) => {
+    root.querySelector(`[data-lab="${key}"]`).value = lab[key];
+    root.querySelector(`[data-shows="${key}"]`).textContent = key === "store" ? rupeesWhole(lab[key]) : rupees(lab[key]);
+  });
+  const margin = Math.abs(lab.margin) < 0.005 ? 0 : lab.margin; // avoid showing "−₹0.00"
+  const output = root.querySelector("#lab-margin");
+  flap(output, rupees(margin));
+  output.classList.toggle("loss", margin < 0);
+  // The gauge runs from −₹80 to +₹80, with zero in the middle.
+  root.querySelector("#lab-marker").style.left = `${50 + Math.max(-80, Math.min(80, margin)) / 1.6}%`;
+  const total = money(margin * lab.orders);
+  const needed = lab.fee - lab.margin;
+  root.querySelector("#lab-say").textContent = `${total} over eight weeks on ${whole(lab.orders)} orders. ` +
+    (needed > 0 ? `Break-even fee: ${rupees(needed)}.` : "It breaks even with free delivery.");
+  root.querySelector("#lab-parts").innerHTML = partRows(lab.parts);
+}
 function drawMoney(root, data, ui) {
   const names = Object.keys(data.hours);
   root.querySelector("#hour-cities").innerHTML = names.map((n) =>
@@ -218,6 +282,7 @@ function drawMoney(root, data, ui) {
   const all = Object.values(data.hours).flat().map((h) => h.margin);
   const scale = Math.max(...all.map(Math.abs));
   const compact = window.innerWidth <= 980;
+  [...table.children].forEach((c) => c.querySelector(".up i").style.height = c.querySelector(".down i").style.height = "0px");
   data.hours[ui.hourCity].forEach((h) => {
     const column = table.children[h.hour];
     column.querySelector(".up i").style.height = `${h.margin > 0 ? (h.margin / scale) * (compact ? 104 : 180) : 0}px`;
@@ -231,7 +296,8 @@ function drawMoney(root, data, ui) {
     column.classList.toggle("none", !used.has(hour));
     if (!used.has(hour)) column.dataset.say = `${String(hour).padStart(2, "0")}:00 in ${ui.hourCity}: no orders.`;
   });
-  root.querySelector("#hour-read").textContent = "Point at an hour to read it. Shaded hours are the night window.";
+  drawClock(root, data, ui);
+  drawLab(root, data, ui);
 
   root.querySelector("#buildups").innerHTML = [["Night", data.night], ["Day", data.day]].map(([name, side]) => `
     <article class="pass"><div class="pass-head"><span>${name} order, all cities</span><span>Margin ${rupees(side.margin)}</span></div>
@@ -318,7 +384,7 @@ export default function ({ data, parentElement, setStateValue }) {
   const root = parentElement.querySelector(".terminal");
   // "ui" remembers what is open on screen between Python runs.
   const ui = root.ui || (root.ui = {
-    gate: "decide", plan: "today", city: null, week: 1, hourCity: "All cities", night: false, timer: null,
+    gate: "decide", plan: "today", city: null, week: 1, hourCity: "All cities", hour: 2, lab: { fee: null, rider: null, store: null }, night: false, timer: null,
     kept: new Set(["Bengaluru", "Mumbai"]),
   });
   root.data = data;
@@ -345,6 +411,40 @@ export default function ({ data, parentElement, setStateValue }) {
     if (ui.gate === "explore") drawExplore(root, root.data);
   }
 
+  // Day to night: the new sky spreads out from the owl while the moon (or sun) rises across the page.
+  if (!document.getElementById("board-sky")) {
+    const style = document.createElement("style");
+    style.id = "board-sky"; // the browser's page-change effect is styled on the document, not inside the board
+    style.textContent = "::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }";
+    document.head.appendChild(style);
+  }
+  function riseOrb() {
+    root.querySelector(".orb")?.remove();
+    const orb = document.createElement("div");
+    orb.className = "orb";
+    orb.innerHTML = icon(ui.night ? "moon" : "sun");
+    root.appendChild(orb);
+    orb.animate([
+      { transform: "translate(8vw, 90vh) rotate(-40deg) scale(0.7)", opacity: 0 },
+      { transform: "translate(32vw, 30vh) rotate(0deg) scale(1.15)", opacity: 1, offset: 0.4 },
+      { transform: "translate(62vw, 16vh) rotate(10deg) scale(1)", opacity: 1, offset: 0.7 },
+      { transform: "translate(88vw, 2vh) rotate(30deg) scale(0.4)", opacity: 0 },
+    ], { duration: 1700, easing: "cubic-bezier(0.35, 0.1, 0.35, 1)" }).onfinish = () => orb.remove();
+  }
+  function switchSky() {
+    const change = () => { ui.night = !ui.night; showGate(); };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+    if (!document.startViewTransition) { change(); riseOrb(); return; } // older browsers: just the sun or moon
+    const box = root.querySelector(".owl svg").getBoundingClientRect();
+    const x = box.left + box.width / 2, y = box.top + box.height / 2;
+    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const transition = document.startViewTransition(() => { change(); riseOrb(); });
+    transition.ready.then(() => document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+      { duration: 1100, easing: "cubic-bezier(0.45, 0, 0.25, 1)", pseudoElement: "::view-transition-new(root)" },
+    )).catch(() => {}); // the browser skips the effect if the tab is hidden
+  }
+
   const send = (changes) => setStateValue("filters", { ...root.data.filters, ...changes });
   const stop = () => { clearInterval(ui.timer); ui.timer = null; };
 
@@ -352,7 +452,19 @@ export default function ({ data, parentElement, setStateValue }) {
     const hit = (selector) => event.target.closest(selector);
     let el;
     if ((el = hit("[data-gate]"))) { stop(); ui.gate = el.dataset.gate; showGate(); }
-    else if (hit("[data-action='sky']")) { ui.night = !ui.night; showGate(); }
+    else if (hit("[data-action='sky']")) switchSky();
+    else if (hit("[data-action='day']")) {
+      stop();
+      ui.hour = 0; drawClock(root, root.data, ui);
+      ui.timer = setInterval(() => { if (ui.hour >= 23) return stop(); ui.hour += 1; drawClock(root, root.data, ui); }, 500);
+    }
+    else if (hit("[data-action='even']")) {
+      const lab = labFigures(root.data, ui);
+      ui.lab.fee = Math.max(0, lab.fee - lab.margin);
+      drawLab(root, root.data, ui);
+    }
+    else if (hit("[data-action='today']")) { ui.lab = { fee: null, rider: null, store: null }; drawLab(root, root.data, ui); }
+    else if ((el = hit(".hour"))) { stop(); ui.hour = Number(el.dataset.hour); drawClock(root, root.data, ui); }
     else if ((el = hit("[data-plan]"))) { ui.plan = el.dataset.plan; drawDecision(root, root.data, ui); }
     else if ((el = hit(".flight"))) {
       const city = el.dataset.city;
@@ -424,11 +536,20 @@ export default function ({ data, parentElement, setStateValue }) {
     drawHabit(root, root.data, ui);
   };
 
+  // Pointing at (or tabbing to) a column moves the clock to that hour.
   const readHour = (event) => {
     const column = event.target.closest(".hour");
-    if (column) root.querySelector("#hour-read").textContent = column.dataset.say;
+    if (!column || ui.timer) return;
+    ui.hour = Number(column.dataset.hour);
+    drawClock(root, root.data, ui);
   };
   root.onmouseover = readHour;
+  root.oninput = (event) => {
+    const key = event.target.dataset.lab;
+    if (!key) return;
+    ui.lab[key] = Number(event.target.value);
+    drawLab(root, root.data, ui);
+  };
   // The awake owl watches the pointer: each pupil moves a little towards it.
   root.onpointermove = (event) => {
     if (ui.dragging) movePlane(event);

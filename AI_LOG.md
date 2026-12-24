@@ -82,3 +82,9 @@
 - **What AI did:** Claude Code replaced it with a sea-green evening sky with stars, cream panels and yellow headline tiles. Day view is unchanged. No calculation changed.
 - **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, and all four tabs were looked at in night view.
 - **Mistake found:** two earlier tries only made the dark surfaces lighter. The problem was the large dark panels, not the shade.
+
+## 2026-12-24: Day/night transition and a livelier Money page
+- **What I decided:** switching views should be animated, and the Money page was dull.
+- **What AI did:** Claude Code made the new view spread out from the owl while a moon or sun crosses the page. On Money it added a 24-hour clock that can be played, and a break-even lab with sliders for night fee, rider cost and store cost.
+- **How it was checked:** the lab shows the known night margin (−₹21.52 all cities, −₹1.77 and −₹17,816 for Bengaluru) before any slider is moved; "break-even fee" gives ₹0.00 margin; 8 dashboard tests passed; day, night and phone views were looked at.
+- **Limit to remember:** the lab is arithmetic only and assumes the same number of orders. The sliders' sums are done in `board.js`, unlike the other figures, which come from Python.
