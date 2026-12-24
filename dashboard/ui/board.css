@@ -271,7 +271,7 @@ td button { font-weight: 700; text-decoration: underline; }
   .brand { margin-right: auto; }
   .skyline:not(.footline) { display: none; }
   .footline { height: 90px; margin-top: -24px; }
-  .orbit { width: 52px; height: 52px; opacity: 0.6; }
+  .orbit { width: 52px; height: 52px; opacity: 0.3; }
   .owl { gap: 7px; }
   .owl svg { width: 56px; }
   .owl-hint { font-size: 12px; max-width: 86px; padding: 4px 8px; }
