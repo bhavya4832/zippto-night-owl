@@ -21,7 +21,7 @@ To: CFO, Zippto · 24 December 2026
 
 Under this plan, the two cities would have made about ₹0.6 lakh over those eight weeks. This is an estimate, not a test result.
 
-**3. Free delivery adds orders but loses margin.** Night orders per user rose from 0.650 to 0.747, up 14.85% (95% interval 10.1% to 19.9%). Night margin per user fell by ₹12.48 before store cost. The weekly lift faded from 37% to zero by week eight, and day orders did not change significantly. About 86% of night customers ordered again, but that does not prove night delivery built a habit.
+**3. Free delivery adds orders but loses margin.** Night orders per user rose from 0.650 to 0.747, up 14.85% (95% interval 10.1% to 19.9%). Night margin per user fell by ₹12.48 before store cost. The weekly lift faded from 37% to zero by week eight, and day orders did not rise significantly. Night users' day orders also did not rise compared with similar users (an association, not proof of cause). About 86% of night customers ordered again, but that does not prove night delivery built a habit.
 
 ## Risks
 
