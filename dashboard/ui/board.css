@@ -7,7 +7,20 @@
   font-family: "Barlow", "Segoe UI", system-ui, sans-serif; font-size: 16px; line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
-.terminal.night { --floor: #4b416f; --paper: #5a4f83; --ink: #ffffff; --soft: #ded7f2; --line: #7b6fa8; --accent: #e0d3ff; --on-accent: #372c5c; --tint: #6c5f99; --wash: #645890; --flap: #7265a0; --flap-low: #6a5d97; --red: #ffb3b7; --green: #8ff0c4; --series: #e0d3ff; }
+/* Night view: a sea-green evening sky with stars. Panels stay cream, like paper under a lamp. */
+.terminal.night {
+  --floor: #155a57; --paper: #fff8ea; --ink: #12322f; --soft: #4f6663; --line: #eadfc4;
+  --accent: #12645f; --on-accent: #ffffff; --tint: #ffeabb; --wash: #fcf0d4; --flap: #ffeabb; --flap-low: #fbdf9b;
+  --red: #b8262f; --green: #0b6e43; --series: #12807a;
+  background:
+    radial-gradient(circle, rgba(255, 244, 214, 0.55) 1.2px, transparent 2px) 0 0 / 137px 113px,
+    radial-gradient(circle, rgba(255, 244, 214, 0.35) 1px, transparent 1.8px) 61px 47px / 89px 149px,
+    radial-gradient(900px 420px at 88% 60px, rgba(255, 214, 120, 0.28), transparent 70%),
+    linear-gradient(var(--floor) 0, #1d6f69 700px, #217570 100%);
+}
+/* Words that sit straight on the sky are light. */
+.night .title, .night .lede, .night .fine, .night .hour-read { color: #fffaf0; }
+.night .lede span { color: #cfeae3; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 ::selection { background: var(--yellow); color: #2d2542; }
 button, input, select { font: inherit; color: inherit; }
@@ -26,6 +39,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .gates button { font-size: 23px; font-weight: 700; padding: 10px 24px 12px; border-radius: 10px 10px 0 0; }
 .gates button:hover { background: rgba(12, 22, 51, 0.12); }
 .gates button[aria-selected="true"] { background: var(--floor); color: var(--ink); }
+.night .gates button[aria-selected="true"] { color: #fffaf0; }
 
 main { padding: 28px 32px 48px; max-width: 1440px; margin: 0 auto; }
 section[data-panel] { display: none; }
@@ -47,8 +61,8 @@ section[data-panel].open { display: block; animation: arrive 0.35s cubic-bezier(
 .flaps i.turn { animation: turn 0.42s cubic-bezier(0.3, 0.7, 0.3, 1) backwards; }
 @keyframes turn { 0% { transform: rotateX(-92deg); filter: brightness(1.9); } 100% { transform: rotateX(0); } }
 .big { font-size: clamp(38px, 6.4vw, 92px); }
-.night .big i { box-shadow: 0 0 0 1px #b7a3e6; }
 .big i { color: #fff; background: linear-gradient(#7a5bae 49.2%, #543a80 49.2%, #543a80 51%, #6a4c9c 51%); }
+.night .big i { color: #12322f; background: linear-gradient(#ffd56e 49.2%, #d99f2b 49.2%, #d99f2b 51%, #ffc647 51%); }
 .huge { font-size: clamp(64px, 8vw, 118px); flex-wrap: nowrap; }
 
 /* ---------- decision: pass and board ---------- */

@@ -8,7 +8,7 @@ Taken from the owl. No black surfaces.
 - Lilac `#ece6f8`: letter tiles, pass headers, rows. Floor `#f6f4fb`, panels white, ink `#2d2542`.
 - Signal yellow `#ffc94a`: top sign, chosen filters, "Pilot".
 - Red `#c4323a`: loss and paused only. Green `#0b7a4b`: money earned.
-- Night view: twilight lavender floor `#4b416f` with `#5a4f83` panels (not near-black).
+- Night view: sea-green evening sky `#155a57` to `#217570` with stars and a warm glow; panels cream `#fff8ea`; headline tiles yellow. No dark or purple panels.
 
 The owl sits in the yellow bar with a written hint and is the only day/night switch.
 

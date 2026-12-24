@@ -250,7 +250,7 @@ function weeklyChart(explore, key, format) {
   const top = Math.max(...values, 0), bottom = Math.min(...values, 0);
   const x = (i) => 64 + (i + 0.5) * (520 / weeks.length);
   const y = (v) => 20 + (top - v) / (top - bottom || 1) * 180;
-  const series = [["night", "#8b78cf"], ["day", "#e0940a"]].map(([band, colour]) => {
+  const series = [["night", "var(--series)"], ["day", "#e0940a"]].map(([band, colour]) => {
     const rows = explore.weekly.filter((r) => r.hour_band === band);
     const points = rows.map((r) => [x(weeks.indexOf(r.week_start)), y(r[key]), r]);
     return `<polyline points="${points.map((p) => `${p[0]},${p[1]}`).join(" ")}" fill="none" stroke="${colour}" stroke-width="3"/>` +
@@ -260,7 +260,7 @@ function weeklyChart(explore, key, format) {
   return `<svg viewBox="0 0 600 240" role="img">
     ${[top, 0, bottom].filter((v, i, a) => a.indexOf(v) === i).map((v) => `<line x1="60" x2="590" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="54" y="${y(v) + 4}" text-anchor="end">${key === "orders" ? whole(v) : rupeesWhole(v)}</text>`).join("")}
     ${series}${weeks.map((w, i) => (i % step ? "" : `<text x="${x(i)}" y="232" text-anchor="middle">${dayName(w)}</text>`)).join("")}</svg>
-    <p class="key">${[["night", "Night", "#8b78cf"], ["day", "Day", "#e0940a"]].filter(([band]) => explore.weekly.some((r) => r.hour_band === band))
+    <p class="key">${[["night", "Night", "var(--series)"], ["day", "Day", "#e0940a"]].filter(([band]) => explore.weekly.some((r) => r.hour_band === band))
       .map(([, name, colour]) => `<span><i style="background:${colour}"></i>${name}</span>`).join("")}</p>`;
 }
 

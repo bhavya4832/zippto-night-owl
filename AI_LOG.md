@@ -76,3 +76,9 @@
 - **What AI did:** Claude Code changed night view to a lighter lavender, added a written message beside the owl, removed the slider and made the plane draggable (arrow keys also work).
 - **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, and the plane was dragged in the browser from week 1 to week 5 (figure changed from +37% to +10%).
 - **Mistake found:** the first edit script stopped half way, so it was checked and finished by hand. On phones the plane was too small to grab and the chart title was cut off; both were fixed.
+
+## 2026-12-24: New night view colours
+- **What I decided:** the night view still looked dark and purple, and was not attractive.
+- **What AI did:** Claude Code replaced it with a sea-green evening sky with stars, cream panels and yellow headline tiles. Day view is unchanged. No calculation changed.
+- **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, and all four tabs were looked at in night view.
+- **Mistake found:** two earlier tries only made the dark surfaces lighter. The problem was the large dark panels, not the shade.
