@@ -6,17 +6,17 @@
 - **What I did after the review (implementation):** I personally implemented the timestamp fixes, the final canonical dataset, refund handling, the validation checks and the final exports.
 - **How it was checked:** Phase 1 (notebook 01) and Phases 3 to 7 (notebook 02) have notebook PASS checks. Phase 2 was reviewed by Claude and has no built-in PASS check. On 2026-12-23 Claude reran notebooks 01 and 02 at my request, and the counts matched: raw rows 340,249, canonical rows 336,547, business rows 335,647.
 
-## 2026-12-23: Fit the starter files into the project structure
+## Fit the starter files into the project structure
 - **What AI did:** moved CLAUDE.md, project_brief.txt and .gitignore to the root, the 3 notebooks to `notebooks/`, the data quality report to `reports/`. Changed notebook paths to `../data/raw` and `../data/processed`. Removed the zip steps (2 cells in notebook 01, 1 cell in notebook 02). Added `venv/` and `data/` to `.gitignore`. Merged the two requirements files (the root file already had every package, so nothing was installed). Updated CLAUDE.md.
 - **How it was checked:** ran notebooks 01, 02 and 03 in order with the project venv. All built-in checks passed (Phase 1, 3, 4, 5, 6, 7, 8). Counts and results match CLAUDE.md: 340,249 / 336,547 / 335,647 / 316,981 rows; night margin -21.52 (+48.71 before store cost), day 97.17; night orders per user 0.747 vs 0.650 (+14.85%). The report written by notebook 02 is identical to `reports/data_quality_report.md`.
 - **Mistake found:** the first run used the system Python 3.12 (`python -m jupyter` started the wrong `jupyter`), which has no duckdb. Notebooks 01 and 03 failed and notebook 02 ran on the wrong Python. Fixed by adding a `zippto-venv` kernel inside `venv/` and using `python -m nbconvert`. All three notebooks were then rerun and the outputs overwritten.
 
-## 2026-12-23: Unit economics (M2)
+## Unit economics (M2)
 - **What AI did:** Claude wrote `notebooks/04_unit_economics.ipynb`, which creates `reports/unit_economics.md` and the margin chart. Claude also installed matplotlib 3.11.2 in the venv and added it, with its five dependencies, to `requirements.txt`.
 - **How it was checked by AI:** the notebook matches notebook 03 (night -21.52, day 97.17, four city figures), 173,726 orders, and a total night store cost of 2,060,800. After the install, notebook 04 was rerun with the venv and printed "M2 PASSED".
 - **My check:** I checked the night contribution margin calculation using a calculator. Night margin before store cost was ₹48.71, and the allocated night store cost was ₹70.23 per order. ₹48.71 − ₹70.23 = −₹21.52, matching the report.
 
-## 2026-12-23: Experiment readout (M4)
+## Experiment readout (M4)
 - **What AI did:** Claude wrote `notebooks/05_experiment.ipynb`, which creates `reports/experiment.md` and `reports/experiment_weekly.png`. It uses all 42,000 assigned users (zeros included) and delivered orders only. Confidence intervals come from resampling users (bootstrap, 2,000 times), p-values from shuffling group labels across users (2,000 times), seed 42. It covers the randomisation checks, conversion, night orders per user, AOV, margin per user (without the fixed night store cost), day and total effects, the weekly lift, and a regression that adjusts for pre-launch differences.
 - **How it was checked:** the notebook asserts that night orders per user are 0.747 vs 0.650 (+14.85%), that margin before store cost matches M2 (night 48.71, day 97.17), that the order total is 173,726, that the control night fee is 25 and the free group fee is 0, and that every order is counted once per user. A normal Welch t-test gives the same answer as the permutation test. The notebook prints "M4 PASSED".
 - **Mistake found:** the first draft of the report said "every extra order costs more than it earns" and "the whole lift is frequency". Both were wrong: an extra free order still earns about Rs 37 before store cost (the loss comes from the Rs 25 fee given up on orders that would have come anyway), and the conversion interval still allows a small rise. Both sentences were corrected. The first run of the report also failed because `to_markdown` needs the `tabulate` package; this was replaced with plain code instead of adding a package. The pre-launch check also showed two uneven checks (share who ordered before launch, p 0.003; signup age, p 0.013), so the regression check was added. The report lists this as a risk.
@@ -30,18 +30,18 @@
 
 ## Dashboard (M5)
 
-What I did: I selected the dashboard design from a reference, provided Claude Code with written instructions based on my design, reviewed the screens, suggested improvements, and requested the "Today vs ₹25 plan" section.
+-**What I did**: I selected the dashboard design from a reference, provided Claude Code with written instructions based on my design, reviewed the screens, suggested improvements, and requested the "Today vs ₹25 plan" section.
 
-What AI did: Claude Code built the initial Streamlit dashboard based on my design requirements. It then redesigned the dashboard based on my suggestions, implemented the updated layout, added a recommendation card, corrected layout issues, and built the "Today vs ₹25 plan" section.
+-**What AI did**: Claude Code built the initial Streamlit dashboard based on my design requirements. It then redesigned the dashboard based on my suggestions, implemented the updated layout, added a recommendation card, corrected layout issues, and built the "Today vs ₹25 plan" section.
 
-Mistake found: AI identified presentation issues that numerical checks had missed: a wrapped KPI, "-0" for day store cost, and incorrectly formatted axis labels. Claude Code corrected them.
+-**Mistake found**: AI identified presentation issues that numerical checks had missed: a wrapped KPI, "-0" for day store cost, and incorrectly formatted axis labels. Claude Code corrected them.
 
-How it was checked: Claude Code independently recalculated the main figures without using the dashboard calculation code and ran the dashboard tests.
+**-How it was checked**: Claude Code independently recalculated the main figures without using the dashboard calculation code and ran the dashboard tests.
 
-My check: I filtered for Hyderabad and night orders. The contribution margin per order was -₹52.14, matching notebook 04.
+-**My check**: I filtered for Hyderabad and night orders. The contribution margin per order was -₹52.14, matching notebook 04.
 
-## 2026-12-24: CFO memo
-CFO memo (24 Dec): I personally analyzed the data, interpreted the findings, chose the ₹25 fee based on the analysis, and drafted the memo. AI assisted with editing and cross-checking the calculations.
+## CFO memo
+-**CFO memo(M6)**: I personally analyzed the data, interpreted the findings, chose the ₹25 fee based on the analysis, and drafted the memo. AI assisted with editing and cross-checking the calculations.
 
 ## 2026-12-24: ₹25 night fee scenario
 - **What AI did:** the method and the expected figures came from Claude in chat. Claude Code wrote the script, `scenario_25.py`, which creates `reports/scenario_25.md`. It did not change the dashboard, the memo, the existing business logic or `data/raw/`.
