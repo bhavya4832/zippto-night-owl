@@ -53,3 +53,9 @@
 - **What AI did:** Claude Code changed only how `dashboard/app.py` looks: the recommendation card stands out, the margin build-up uses sideways bars with straight labels, night/day figures use normal text with a colour square, money columns are right-aligned, and the weekly margin chart has a zero line. No calculation, filter or data changed.
 - **How it was checked:** dashboard tests (6 passed), the app run with All / night / day without errors, and a look in the browser in light mode, dark mode and at phone width.
 - **Mistake found:** Claude Code first added a ₹ sign to the weekly margin axis, which made the week labels slant on desktop. It saw this in the browser and removed the sign.
+
+## 2026-12-24: Dashboard redesign, "Night departures"
+- **What I decided:** the dashboard is for the CFO and Growth lead. I rejected the first set of looks as too plain, picked the airport board, and asked for it to be less ordinary.
+- **What AI did:** Claude Code rebuilt the dashboard as a custom Streamlit component. Python (`payload.py`, using `metrics.py`) does the maths; `ui/board.js` draws it. Figures for the experiment are typed into `experiment.json` from `reports/experiment.md`.
+- **How it was checked:** 8 dashboard tests passed, including two new ones (every `experiment.json` weekly figure against the report, and the drill-down down to hours). Filters, drill-down, plan switch and night view were tried in the browser, plus phone width.
+- **Mistake found:** Claude Code's first test assumed Mumbai has 4 stores; it has 7 (4 open at night). The browser check also showed the headline breaking inside a word on phones and figures overlapping. All were fixed.

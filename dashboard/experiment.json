@@ -1,0 +1,15 @@
+{
+ "source": "reports/experiment.md (notebook 05)",
+ "weeks": [
+  {"free": 0.1084, "control": 0.0794, "lift": 36.6, "low": 27.2, "high": 46.6},
+  {"free": 0.1003, "control": 0.0789, "lift": 27.2, "low": 18.1, "high": 37.1},
+  {"free": 0.0954, "control": 0.0851, "lift": 12.0, "low": 4.4, "high": 20.8},
+  {"free": 0.0904, "control": 0.0790, "lift": 14.4, "low": 6.6, "high": 23.7},
+  {"free": 0.0883, "control": 0.0801, "lift": 10.2, "low": 2.4, "high": 19.1},
+  {"free": 0.0917, "control": 0.0815, "lift": 12.5, "low": 4.7, "high": 21.1},
+  {"free": 0.0880, "control": 0.0819, "lift": 7.5, "low": -0.7, "high": 15.8},
+  {"free": 0.0842, "control": 0.0843, "lift": 0.0, "low": -7.1, "high": 7.5}
+ ],
+ "free": {"fee": 0, "night_orders_per_user": 0.747, "night_margin_per_user": 27.82, "total_margin_per_user": 364.37},
+ "control": {"fee": 25, "night_orders_per_user": 0.650, "night_margin_per_user": 40.30, "total_margin_per_user": 371.84}
+}

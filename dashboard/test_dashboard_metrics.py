@@ -1,5 +1,6 @@
 """Tests verifying the dashboard Parquet dataset and metric calculations."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from metrics import (
     margin_buildup,
     plan_totals,
 )
+from payload import DEFAULT_FILTERS, explore_payload
 
 
 def test_all_16_weeks_delivered_orders():
@@ -92,3 +94,32 @@ def test_plan_totals_for_default_cities():
     assert format_rupees_exact(totals["plan"]) == "₹63,505"
     assert plan_totals(load_scenario(), [])["plan"] == 0
 
+
+
+def test_experiment_figures_match_the_report():
+    """experiment.json is typed from the report, so check every number is really there."""
+    folder = Path(__file__).resolve().parent
+    report = (folder.parent / "reports" / "experiment.md").read_text(encoding="utf-8")
+    experiment = json.loads((folder / "experiment.json").read_text(encoding="utf-8"))
+    for number, week in enumerate(experiment["weeks"], start=1):
+        row = next(line for line in report.splitlines() if line.startswith(f"| week {number} "))
+        cells = [cell.strip() for cell in row.split("|")]
+        assert float(cells[2]) == week["free"]
+        assert float(cells[3]) == week["control"]
+        assert abs(float(cells[6].split()[0])) == week["lift"]
+        assert f"({week['low']:+.1f} to {week['high']:+.1f})" in cells[6]
+    for group in ("free", "control"):
+        figures = experiment[group]
+        assert f"{figures['night_orders_per_user']:.3f}" in report
+        assert f"{figures['night_margin_per_user']:.2f}" in report
+        assert f"{figures['total_margin_per_user']:.2f}" in report
+
+
+def test_drill_down_reaches_hours():
+    df = load_orders()
+    stores = explore_payload(df, {**DEFAULT_FILTERS, "drill_city": "Mumbai"})["drill"]
+    assert stores["city"] == "Mumbai"
+    assert all(row["name"].startswith("SMUM") for row in stores["rows"])
+    hours = explore_payload(df, {**DEFAULT_FILTERS, "drill_city": "Mumbai", "drill_store": "SMUM00"})["drill"]
+    assert hours["store"] == "SMUM00"
+    assert sum(row["orders"] for row in hours["rows"]) == stores["rows"][0]["orders"]
