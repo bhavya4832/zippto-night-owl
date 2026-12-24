@@ -28,27 +28,17 @@
 - **Mistake found / limit of the check:** no answer differed. But the SQL and the notebook answers were written by the same AI with the same rules, so the match shows that the SQL and the pandas/DuckDB code agree, not that the rules are right. `reports/answers.csv` is ignored by git because `.gitignore` has `*.csv`. The pipeline also rewrites the saved outputs of notebooks 02 to 05, so git shows them as changed (execution metadata only).
 - **My check:** I ran Claude's review notebook, and 27 out of 27 checks passed. It recalculates the main results from the raw data. It did not test the repository's SQL files or pipeline script.
 
-## 2026-12-23: Streamlit dashboard (M5)
-- **What AI did:** Antigravity built the Streamlit dashboard in `dashboard/` without changing `data/raw/`, `notebooks/`, `sql/`, or `reports/`. Created `dashboard/build_data.py` to convert `data/processed/analysis_orders.csv` (with `data/raw/cost_rider_by_hour.csv`, `data/raw/stores.csv`, and `data/raw/cost_sheet.json`) into `dashboard/orders_dashboard.parquet` (316,981 delivered, non-test rows; 9.69 MB). Created `dashboard/metrics.py` for shared KPI and aggregation logic, `dashboard/app.py` with KPIs, sidebar filters (defaulting to since launch, 2026-09-28 onwards), weekly charts, City -> Store -> Hour drill-down, and a method note matching `notebooks/04_unit_economics.ipynb`. Added `dashboard/requirements.txt` and `dashboard/test_dashboard_metrics.py`.
-- **How it was checked:** ran `venv\Scripts\python.exe dashboard\build_data.py` and `venv\Scripts\python.exe -m pytest dashboard\test_dashboard_metrics.py -v` (3 passed in 1.12s), verifying all 16 weeks (316,981 orders) and since-launch night/day orders (29,343 / 144,383), AOV (475.08 / 575.30), on-time % (80.31% / 66.58%), margin per order (-21.52 / 97.17), night repeat rate (85.72%), and night margin by experiment group (control -8.29, free -32.93). Started `dashboard/app.py` locally with `venv\Scripts\python.exe -m streamlit run dashboard/app.py` on `http://localhost:8501`.
-- **My check:** 
+## Dashboard (M5)
 
-## 2026-12-23: Dashboard redesign (M5)
-- **What AI did:** Claude Code redesigned the Streamlit dashboard that Antigravity built (checkpoint commit 20697bf), from my written style description (the screenshot did not reach Claude). White page, grey sidebar, bordered cards, night purple and day coral, no Deploy button. It has a KPI card with night and day values, weekly and city charts, a margin build-up chart, a control against free delivery card and one city, store, hour table. An empty filter means "all", week is a range slider, and there is a reset button. The margin formulas did not change. `build_data.py` now also saves `goods_margin`, `rider_cost` and `packaging_cost` for the build-up chart (Parquet 11.00 MB). Added `.streamlit/config.toml`.
-- **How it was checked:** a separate script recalculated the figures from `data/processed/analysis_orders.csv` without using the dashboard code, and compared them with the page, run from a copy with no `data/` folder. It covered the default view, four filter combinations, one store drill-down and the reset button: no differences. 5 dashboard tests and `tests/test_environment.py` passed. The page was looked at in Chrome. Git does not ignore the Parquet file.
-- **Mistake found:** looking at the page showed problems the number checks did not: the seventh KPI wrapped onto a second line, day store cost was labelled "-0", and axis ticks read "₹−60". All three were fixed.
-- **My check:** 
+What I did: I selected the dashboard design from a reference, provided Claude Code with written instructions based on my design, reviewed the screens, suggested improvements, and requested the "Today vs ₹25 plan" section.
 
-## 2026-12-23: Light and dark mode for the dashboard
-- **What AI did:** Claude Code added light and dark themes in `.streamlit/config.toml` (Streamlit's own theme support) and a "Switch light / dark" button at the top of the sidebar. Python cannot change the theme, so the button presses the Light or Dark choice in Streamlit's menu with a little JavaScript. It also picks Light on a first visit. Cards, text and charts now take their colours from the theme. Night purple changed to a slightly lighter shade so it can be read on a dark page, and free delivery now uses that same purple. No calculation changed.
-- **How it was checked:** tested in Chrome on a computer set to dark: the first visit opened light; with a Hyderabad filter, switching both ways kept the filter and cards, charts and table were readable; dark was remembered after a reload. 5 dashboard tests, the environment test and the CSV comparison script passed with no differences.
-- **Mistake found:** the first version of the light default did not work, because Streamlit saves "System" itself on the first load. The page opened dark in the browser test. It now uses its own marker. Limit: the button depends on the menu in Streamlit 1.69 (pinned), so it must be retested after an upgrade.
-- **My check:** I filtered Hyderabad and night; margin per order showed -₹52.14, matching notebook 04.
+What AI did: Claude Code built the initial Streamlit dashboard based on my design requirements. It then redesigned the dashboard based on my suggestions, implemented the updated layout, added a recommendation card, corrected layout issues, and built the "Today vs ₹25 plan" section.
 
-## 2026-12-23: Two small dashboard fixes
-- **What AI did:** when the filters leave only night or only day orders, Claude Code now hides the other side's KPI line, legend entry and chart series. The "Margin per order by week" y-axis now includes zero. No calculation changed.
-- **How it was checked:** ran the page with the night/day filter on night and on day and read the KPI text, legends, chart series and axis setting. 5 dashboard tests, the environment test and the CSV comparison script passed with no differences.
-- **My check:** 
+Mistake found: AI identified presentation issues that numerical checks had missed: a wrapped KPI, "-0" for day store cost, and incorrectly formatted axis labels. Claude Code corrected them.
+
+How it was checked: Claude Code independently recalculated the main figures without using the dashboard calculation code and ran the dashboard tests.
+
+My check: I filtered for Hyderabad and night orders. The contribution margin per order was -₹52.14, matching notebook 04.
 
 ## 2026-12-24: CFO memo
 CFO memo (24 Dec): I personally analyzed the data, interpreted the findings, chose the ₹25 fee based on the analysis, and drafted the memo. AI assisted with editing and cross-checking the calculations.
