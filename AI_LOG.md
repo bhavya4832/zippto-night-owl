@@ -49,3 +49,6 @@
 - **What AI did:** when the filters leave only night or only day orders, Claude Code now hides the other side's KPI line, legend entry and chart series. The "Margin per order by week" y-axis now includes zero. No calculation changed.
 - **How it was checked:** ran the page with the night/day filter on night and on day and read the KPI text, legends, chart series and axis setting. 5 dashboard tests, the environment test and the CSV comparison script passed with no differences.
 - **My check:** 
+
+## 2026-12-24: CFO memo
+CFO memo (24 Dec): I personally analyzed the data, interpreted the findings, chose the ₹25 fee based on the analysis, and drafted the memo. AI assisted with editing and cross-checking the calculations.
