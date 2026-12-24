@@ -175,7 +175,7 @@ function drawHabit(root, data, ui) {
       <polygon points="${band.join(" ")}" fill="var(--series)" opacity="0.14"/>
       <polyline points="${weeks.map((w, i) => `${x(i)},${y(w.lift)}`).join(" ")}" fill="none" stroke="var(--series)" stroke-width="5" stroke-linejoin="round"/>
       ${weeks.map((w, i) => `<circle cx="${x(i)}" cy="${y(w.lift)}" r="6" fill="var(--paper)" stroke="var(--series)" stroke-width="3"/><text x="${x(i)}" y="312" text-anchor="middle">Wk ${i + 1}</text>`).join("")}
-      <g class="plane"><circle r="24" fill="var(--yellow)"/><path fill="#1e2026" d="M16 0 4-3-3-14h-5l4 11-8 1-4-5h-4l3 10-3 10h4l4-5 8 1-4 11h5l7-11z"/></g>
+      <g class="plane"><circle r="24" fill="var(--yellow)"/><path fill="#2d2542" d="M16 0 4-3-3-14h-5l4 11-8 1-4-5h-4l3 10-3 10h4l4-5 8 1-4 11h5l7-11z"/></g>
       <text class="now" x="400" y="20" text-anchor="middle">Lift in night orders, with 95% range</text></svg>`;
   }
   // The plane sits on the chosen week and tilts along the line.
@@ -329,11 +329,9 @@ export default function ({ data, parentElement, setStateValue }) {
     root.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("open", p.dataset.panel === ui.gate));
     root.querySelectorAll("[data-gate]").forEach((b) => b.setAttribute("aria-selected", b.dataset.gate === ui.gate));
     root.classList.toggle("night", ui.night);
-    root.querySelector(".bar .sky").innerHTML = ui.night ? `${icon("sun")}Day view` : `${icon("moon")}Night view`;
     const owl = root.querySelector(".owl");
-    owl.classList.toggle("small", ui.gate !== "decide");
-    owl.querySelector("span").textContent = ui.night ? "Hoot. I'm awake." : "Shh. Press to wake me.";
     owl.setAttribute("aria-label", ui.night ? "The owl is awake. Switch to day view" : "The owl is asleep. Switch to night view");
+    owl.title = ui.night ? "Hoot. Press for day view" : "Shh. Press to wake the owl (night view)";
     if (ui.gate === "decide") { flap(root.querySelector("#headline"), "CHARGE ₹25 AT NIGHT"); drawDecision(root, root.data, ui); }
     if (ui.gate === "habit") drawHabit(root, root.data, ui);
     if (ui.gate === "money") drawMoney(root, root.data, ui);

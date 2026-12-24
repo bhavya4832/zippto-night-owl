@@ -7,16 +7,12 @@
       <button role="tab" data-gate="money"><span data-icon="rupee"></span>Money</button>
       <button role="tab" data-gate="explore"><span data-icon="search"></span>Explore</button>
     </nav>
-    <button class="sky" data-action="sky">Night view</button>
-  </header>
-
-  <main>
     <!-- An original owl drawing. Press it to switch between day and night. -->
-    <button class="owl" data-action="sky">
+    <button class="owl sky" data-action="sky">
       <svg viewBox="0 0 200 200" aria-hidden="true">
         <g class="awake">
-          <path fill="#ffc62e" d="M172 14a22 22 0 1 0 22 30 18 18 0 0 1-22-30Z"/>
-          <g fill="#ffc62e"><circle class="star" cx="22" cy="34" r="3.5"/><circle class="star" cx="40" cy="10" r="2.5"/><circle class="star" cx="188" cy="86" r="3"/></g>
+          <path fill="#fff" d="M172 14a22 22 0 1 0 22 30 18 18 0 0 1-22-30Z"/>
+          <g fill="#fff"><circle class="star" cx="22" cy="34" r="3.5"/><circle class="star" cx="40" cy="10" r="2.5"/><circle class="star" cx="188" cy="86" r="3"/></g>
         </g>
         <path d="M8 178q50-10 96 0t88-4" fill="none" stroke="#8a6a4f" stroke-width="10" stroke-linecap="round"/>
         <g class="body">
@@ -38,8 +34,10 @@
         <path d="M80 172v10m10-10v10m20-10v10m10-10v10" stroke="#f29b2c" stroke-width="6" stroke-linecap="round"/>
         <g class="asleep zzz"><text x="160" y="52" font-size="18">z</text><text x="166" y="40" font-size="22">z</text><text x="172" y="28" font-size="26">z</text></g>
       </svg>
-      <span></span>
     </button>
+  </header>
+
+  <main>
     <section data-panel="decide">
       <h1 class="headline" aria-label="Charge ₹25 at night">
         <span class="flaps big" id="headline"></span>

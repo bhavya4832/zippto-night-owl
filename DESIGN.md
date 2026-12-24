@@ -3,15 +3,12 @@
 The dashboard is drawn as an airport departure hall. Each city is a flight that is losing, a pilot or paused.
 
 ## Colour
-- Charcoal `#2b2e36`: the board and pass headers. Flap cells `#17191f`.
-- Signal yellow `#ffc62e`: top sign, chosen switch and filters, "Pilot".
-- Red `#c4222b`: loss and paused only. Green `#0b7a4b`: money earned.
-- Floor `#f4f3f0`, passes white, ink `#1e2026`. "Night view" swaps to a near-black floor.
-- Charts: night plum `#8b78cf`, day amber `#e0940a`.
-
-## Owl and icons
-- The owl (original drawing) sleeps in day view and wakes in night view, blinking and watching the pointer. Pressing it switches the view.
-- Icons are line drawings in the Lucide style.
+Taken from the owl. No black surfaces.
+- Plum `#6a4c9c`: headline tiles, actions, night chart series.
+- Lilac `#ece6f8`: letter tiles, pass headers, rows. Floor `#f6f4fb`, panels white, ink `#2d2542`.
+- Signal yellow `#ffc94a`: top sign, chosen filters, "Pilot".
+- Red `#c4323a`: loss and paused only. Green `#0b7a4b`: money earned.
+- Night view: deep plum floor `#29223f` with `#352d51` panels.
 
 ## Type
 Barlow Condensed for signs, figures and headings. Barlow for sentences. Tabular figures.

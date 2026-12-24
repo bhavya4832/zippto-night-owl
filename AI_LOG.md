@@ -65,3 +65,8 @@
 - **What AI did:** Claude Code changed the board to charcoal, drew an original owl (asleep by day, awake and watching the pointer at night) and added Lucide-style icons drawn inline. No calculation changed.
 - **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, and the pages were viewed in day view, night view and at phone width.
 - **Mistake found:** the first version wrapped "Goods margin" onto two lines. It was seen in the browser and fixed.
+
+## 2026-12-24: Owl in the top bar, plum colours
+- **What I decided:** the separate "Night view" button was not needed and the black did not work; the owl should be the switch, in the yellow bar.
+- **What AI did:** Claude Code moved the owl into the bar, removed the button, and replaced the charcoal surfaces with white and lilac by day and deep plum at night. No calculation changed.
+- **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, day, night and phone views were looked at, and the switch was confirmed by reading the page state.
