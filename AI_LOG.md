@@ -70,3 +70,9 @@
 - **What I decided:** the separate "Night view" button was not needed and the black did not work; the owl should be the switch, in the yellow bar.
 - **What AI did:** Claude Code moved the owl into the bar, removed the button, and replaced the charcoal surfaces with white and lilac by day and deep plum at night. No calculation changed.
 - **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, day, night and phone views were looked at, and the switch was confirmed by reading the page state.
+
+## 2026-12-24: Softer night view, owl hint, draggable plane
+- **What I decided:** day view was right, night view was too dark; people need a hint that the owl switches views; the plane itself should be moved, not a slider under it.
+- **What AI did:** Claude Code changed night view to a lighter lavender, added a written message beside the owl, removed the slider and made the plane draggable (arrow keys also work).
+- **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, and the plane was dragged in the browser from week 1 to week 5 (figure changed from +37% to +10%).
+- **Mistake found:** the first edit script stopped half way, so it was checked and finished by hand. On phones the plane was too small to grab and the chart title was cut off; both were fixed.

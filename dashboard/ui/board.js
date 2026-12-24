@@ -155,6 +155,15 @@ function drawPass(root, data, ui) {
 }
 
 // ---------- Gate 2: the habit ----------
+// position runs from 0 (week 1) to 7 (week 8). In between, the plane follows the straight line.
+function placePlane(plane, weeks, position) {
+  const from = Math.min(Math.floor(position), 6);
+  const step = position - from;
+  const y = (v) => 260 - v * 4.6;
+  const startY = y(weeks[from].lift), endY = y(weeks[from + 1].lift);
+  const tilt = Math.atan2(endY - startY, 100) * 180 / Math.PI;
+  plane.style.transform = `translate(${60 + position * 100}px, ${startY + (endY - startY) * step}px) rotate(${tilt}deg)`;
+}
 function drawHabit(root, data, ui) {
   const weeks = data.experiment.weeks;
   const week = weeks[ui.week - 1];
@@ -163,8 +172,6 @@ function drawHabit(root, data, ui) {
   root.querySelector("#lift-note").textContent =
     `Night orders with free delivery against control: ${week.free.toFixed(3)} and ${week.control.toFixed(3)} per user. ` +
     (week.low > 0 ? "The lift is clear this week." : "This week the lift could be zero.");
-  root.querySelector("#week").value = ui.week;
-
   const x = (i) => 60 + i * 100;
   const y = (v) => 260 - v * 4.6;
   const path = root.querySelector("#path");
@@ -175,16 +182,15 @@ function drawHabit(root, data, ui) {
       <polygon points="${band.join(" ")}" fill="var(--series)" opacity="0.14"/>
       <polyline points="${weeks.map((w, i) => `${x(i)},${y(w.lift)}`).join(" ")}" fill="none" stroke="var(--series)" stroke-width="5" stroke-linejoin="round"/>
       ${weeks.map((w, i) => `<circle cx="${x(i)}" cy="${y(w.lift)}" r="6" fill="var(--paper)" stroke="var(--series)" stroke-width="3"/><text x="${x(i)}" y="312" text-anchor="middle">Wk ${i + 1}</text>`).join("")}
-      <g class="plane"><circle r="24" fill="var(--yellow)"/><path fill="#2d2542" d="M16 0 4-3-3-14h-5l4 11-8 1-4-5h-4l3 10-3 10h4l4-5 8 1-4 11h5l7-11z"/></g>
-      <text class="now" x="400" y="20" text-anchor="middle">Lift in night orders, with 95% range</text></svg>`;
+      <g class="plane" tabindex="0" role="slider" aria-label="Week since launch" aria-valuemin="1" aria-valuemax="8"><circle r="46" fill="transparent"/><circle class="ring" r="24" fill="var(--yellow)"/><path fill="#2d2542" d="M16 0 4-3-3-14h-5l4 11-8 1-4-5h-4l3 10-3 10h4l4-5 8 1-4 11h5l7-11z"/></g>
+      <text class="now" x="400" y="28" text-anchor="middle">Lift in night orders, with 95% range</text></svg>`;
   }
   // The plane sits on the chosen week and tilts along the line.
-  const next = weeks[Math.min(ui.week, 7)];
-  const tilt = Math.atan2(y(next.lift) - y(week.lift), 100) * 180 / Math.PI;
-  path.querySelector(".plane").style.transform = `translate(${x(ui.week - 1)}px, ${y(week.lift)}px) rotate(${tilt}deg)`;
-
-  // On a narrow screen the chart scrolls sideways, so it follows the plane.
-  path.scrollLeft = (x(ui.week - 1) / 800) * path.scrollWidth - path.clientWidth / 2;
+  // While it is being dragged, the pointer places it instead (see movePlane).
+  const plane = path.querySelector(".plane");
+  if (!ui.dragging) placePlane(plane, weeks, ui.week - 1);
+  plane.setAttribute("aria-valuenow", ui.week);
+  plane.setAttribute("aria-valuetext", `Week ${ui.week}, lift ${week.lift.toFixed(0)}%`);
 
   const groups = root.querySelector("#groups");
   if (!groups.children.length) {
@@ -331,6 +337,7 @@ export default function ({ data, parentElement, setStateValue }) {
     root.classList.toggle("night", ui.night);
     const owl = root.querySelector(".owl");
     owl.setAttribute("aria-label", ui.night ? "The owl is awake. Switch to day view" : "The owl is asleep. Switch to night view");
+    owl.querySelector(".owl-hint").textContent = ui.night ? "Press the owl for day view" : "Press the owl for night view";
     owl.title = ui.night ? "Hoot. Press for day view" : "Shh. Press to wake the owl (night view)";
     if (ui.gate === "decide") { flap(root.querySelector("#headline"), "CHARGE ₹25 AT NIGHT"); drawDecision(root, root.data, ui); }
     if (ui.gate === "habit") drawHabit(root, root.data, ui);
@@ -377,6 +384,11 @@ export default function ({ data, parentElement, setStateValue }) {
     }
   };
   root.onkeydown = (event) => {
+    // Arrow keys move the plane, for people who do not use a mouse.
+    if (event.target.classList.contains("plane")) {
+      const moves = { ArrowLeft: ui.week - 1, ArrowDown: ui.week - 1, ArrowRight: ui.week + 1, ArrowUp: ui.week + 1, Home: 1, End: 8 };
+      if (event.key in moves) { event.preventDefault(); goToWeek(moves[event.key]); }
+    }
     if ((event.key === "Enter" || event.key === " ") && event.target.classList.contains("flight")) {
       event.preventDefault();
       event.target.click();
@@ -385,9 +397,33 @@ export default function ({ data, parentElement, setStateValue }) {
   root.onchange = (event) => {
     if (event.target.dataset.week) send({ [event.target.dataset.week]: event.target.value });
   };
-  root.oninput = (event) => {
-    if (event.target.id === "week") { stop(); ui.week = Number(event.target.value); drawHabit(root, root.data, ui); }
+  const goToWeek = (week) => { stop(); ui.week = Math.min(8, Math.max(1, week)); drawHabit(root, root.data, ui); };
+
+  // Turn the pointer's screen position into a place on the chart (0 to 7).
+  const movePlane = (event) => {
+    const chart = root.querySelector("#path svg");
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(chart.getScreenCTM().inverse());
+    const position = Math.min(7, Math.max(0, (point.x - 60) / 100));
+    goToWeek(Math.round(position) + 1);
+    placePlane(chart.querySelector(".plane"), root.data.experiment.weeks, position);
   };
+  root.onpointerdown = (event) => {
+    const plane = event.target.closest(".plane");
+    if (!plane) return;
+    event.preventDefault();
+    plane.setPointerCapture(event.pointerId); // keep receiving moves even off the plane
+    ui.dragging = true;
+    plane.classList.add("dragging");
+    stop();
+  };
+  // Letting go drops the plane onto the nearest week.
+  root.onpointerup = root.onpointercancel = () => {
+    if (!ui.dragging) return;
+    ui.dragging = false;
+    root.querySelector(".plane").classList.remove("dragging");
+    drawHabit(root, root.data, ui);
+  };
+
   const readHour = (event) => {
     const column = event.target.closest(".hour");
     if (column) root.querySelector("#hour-read").textContent = column.dataset.say;
@@ -395,6 +431,7 @@ export default function ({ data, parentElement, setStateValue }) {
   root.onmouseover = readHour;
   // The awake owl watches the pointer: each pupil moves a little towards it.
   root.onpointermove = (event) => {
+    if (ui.dragging) movePlane(event);
     if (!ui.night) return;
     const box = root.querySelector(".owl").getBoundingClientRect();
     const x = event.clientX - (box.left + box.width / 2);

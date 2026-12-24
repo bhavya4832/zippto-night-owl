@@ -8,7 +8,9 @@ Taken from the owl. No black surfaces.
 - Lilac `#ece6f8`: letter tiles, pass headers, rows. Floor `#f6f4fb`, panels white, ink `#2d2542`.
 - Signal yellow `#ffc94a`: top sign, chosen filters, "Pilot".
 - Red `#c4323a`: loss and paused only. Green `#0b7a4b`: money earned.
-- Night view: deep plum floor `#29223f` with `#352d51` panels.
+- Night view: twilight lavender floor `#4b416f` with `#5a4f83` panels (not near-black).
+
+The owl sits in the yellow bar with a written hint and is the only day/night switch.
 
 ## Type
 Barlow Condensed for signs, figures and headings. Barlow for sentences. Tabular figures.
@@ -17,7 +19,7 @@ Barlow Condensed for signs, figures and headings. Barlow for sentences. Tabular 
 - Split-flap letters: only letters that change turn. Words never break.
 - Boarding pass: cobalt header, build-up bars, perforated stub, barcode.
 - Flight rows: re-rank by sliding when the plan changes.
-- Flight path: weekly lift with its 95% range and a plane on the chosen week.
+- Flight path: weekly lift with its 95% range. The plane is the week control: drag it, or use arrow keys.
 
 ## Rules
 - One question per gate: Decision, Habit, Money, Explore.

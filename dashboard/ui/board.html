@@ -9,6 +9,7 @@
     </nav>
     <!-- An original owl drawing. Press it to switch between day and night. -->
     <button class="owl sky" data-action="sky">
+        <span class="owl-hint"></span>
       <svg viewBox="0 0 200 200" aria-hidden="true">
         <g class="awake">
           <path fill="#fff" d="M172 14a22 22 0 1 0 22 30 18 18 0 0 1-22-30Z"/>
@@ -75,9 +76,7 @@
         </div>
         <div class="path">
           <div id="path"></div>
-          <label class="scrub">Week since launch
-            <input type="range" id="week" min="1" max="8" step="1" value="1">
-          </label>
+          <p class="drag-hint">Drag the plane along the line to change the week.</p>
         </div>
       </div>
       <div class="two-passes" id="groups"></div>
