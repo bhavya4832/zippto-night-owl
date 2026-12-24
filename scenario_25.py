@@ -5,7 +5,7 @@ Run from the project root (notebook 02 must have written data/processed/ first):
 
     venv\\Scripts\\python.exe scenario_25.py
 
-It writes reports/scenario_25.md.
+It writes reports/scenario_25.md, and dashboard/scenario_25.json for the dashboard.
 """
 
 import json
@@ -292,7 +292,28 @@ store cost, so each order carries more of it and the margin is lower.
 
 (ROOT / "reports" / "scenario_25.md").write_text(report, encoding="utf-8")
 
+# ---------------------------------------------------------------------------
+# Small file for the dashboard's "Today vs Rs 25 plan" section
+# ---------------------------------------------------------------------------
+# "Today" is what really happened: every night order since launch, both groups.
+today_night = filter_orders(load_orders(), since_launch_only=True, hour_bands=["night"])
+plan_cities = {}
+for city in city_names:
+    rows = today_night[today_night["city"] == city]
+    plan_cities[city] = {
+        "today_orders": len(rows),
+        "today_margin_per_order": float(rows["margin"].mean()),
+        "today_total": float(rows["margin"].sum()),
+        "plan_orders": float(results[city]["estimated_orders"]),
+        "plan_margin_per_order": float(results[city]["margin_per_order"]),
+        "plan_total": float(results[city]["total_margin"]),
+    }
+(ROOT / "dashboard" / "scenario_25.json").write_text(
+    json.dumps({"created_by": "scenario_25.py", "cities": plan_cities}, indent=2) + "\n",
+    encoding="utf-8",
+)
+
 for name, r in results.items():
     print(f"{name:20s} margin per order {r['margin_per_order']:8.2f}   "
           f"total {r['total_margin']:12,.0f}")
-print("Wrote reports/scenario_25.md")
+print("Wrote reports/scenario_25.md and dashboard/scenario_25.json")

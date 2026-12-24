@@ -5,7 +5,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from metrics import compute_kpis, filter_orders, format_money, load_orders, margin_buildup
+from metrics import (
+    compute_kpis,
+    filter_orders,
+    format_money,
+    format_rupees_exact,
+    load_orders,
+    load_scenario,
+    margin_buildup,
+    plan_totals,
+)
 
 
 def test_all_16_weeks_delivered_orders():
@@ -74,3 +83,12 @@ def test_format_money_uses_crore_and_lakh():
     assert format_money(97_000_000) == "₹9.70 Cr"
     assert format_money(2_420_000) == "₹24.20 L"
     assert format_money(-850) == "-₹850"
+
+
+def test_plan_totals_for_default_cities():
+    totals = plan_totals(load_scenario(), ["Bengaluru", "Mumbai"])
+
+    assert format_rupees_exact(totals["today"]) == "-₹6,31,513"
+    assert format_rupees_exact(totals["plan"]) == "₹63,505"
+    assert plan_totals(load_scenario(), [])["plan"] == 0
+

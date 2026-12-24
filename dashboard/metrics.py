@@ -1,5 +1,6 @@
 """Shared metric and aggregation helpers for the Zippto Night Owl dashboard."""
 
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -134,3 +135,31 @@ def format_rupees(value: float) -> str:
     """Rupees with two decimals, for per-order amounts."""
     sign = "-" if value < 0 else ""
     return f"{sign}₹{abs(value):,.2f}"
+
+
+SCENARIO_PATH = Path(__file__).resolve().parent / "scenario_25.json"
+
+
+def load_scenario(path: Path = SCENARIO_PATH) -> dict:
+    """Today and Rs 25 plan figures per city, written by scenario_25.py."""
+    return json.loads(path.read_text(encoding="utf-8"))["cities"]
+
+
+def plan_totals(cities: dict, kept: list[str]) -> dict[str, float]:
+    """Eight-week night totals. Cities that are not kept have zero under the plan."""
+    today = sum(city["today_total"] for city in cities.values())
+    plan = sum(cities[name]["plan_total"] for name in kept)
+    return {"today": today, "plan": plan, "change": plan - today}
+
+
+def format_rupees_exact(value: float) -> str:
+    """Whole rupees with Indian commas, for example -₹6,31,513."""
+    whole = round(value)
+    sign = "-" if whole < 0 else ""
+    digits = str(abs(whole))
+    head, tail = digits[:-3], digits[-3:]
+    groups = []
+    while head:
+        groups.insert(0, head[-2:])
+        head = head[:-2]
+    return f"{sign}₹{','.join(groups + [tail])}"

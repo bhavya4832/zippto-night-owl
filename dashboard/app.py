@@ -10,8 +10,11 @@ from metrics import (
     filter_orders,
     format_money,
     format_rupees,
+    format_rupees_exact,
     load_orders,
+    load_scenario,
     margin_buildup,
+    plan_totals,
     summarize_by,
 )
 
@@ -200,6 +203,57 @@ with st.container(border=True, key="card_headline"):
         'Pause Gurugram and Hyderabad.</div>'
         f'<div class="card-subtitle">Night margin today: {night_margin_today} per order. '
         'The plan relies on an estimate, not a test.</div>',
+        unsafe_allow_html=True,
+    )
+
+# ---------------------------------------------------------------------------
+# Today vs the Rs 25 plan. Figures come from scenario_25.json, not the filters.
+# ---------------------------------------------------------------------------
+scenario = load_scenario()
+with st.container(border=True, key="card_plan"):
+    card_header("Today vs ₹25 plan",
+                "All data since launch (eight weeks). The sidebar filters do not change this section.")
+    st.markdown(
+        "**Estimate, not a test.** It assumes all users order like the control group, which paid "
+        "₹25 at night. It ignores daytime orders that may be lost where night delivery is paused."
+    )
+
+    st.markdown("Cities that keep night delivery:")
+    kept = [
+        city
+        for column, city in zip(st.columns(len(scenario)), scenario)
+        if column.checkbox(city, value=city in ("Bengaluru", "Mumbai"), key=f"keep_{city}")
+    ]
+
+    plan_rows = []
+    for city, figures in scenario.items():
+        keeps = city in kept
+        plan_rows.append({
+            "City": city,
+            "Margin per order today": format_rupees(figures["today_margin_per_order"]),
+            "Margin per order at ₹25": (
+                format_rupees(figures["plan_margin_per_order"]) if keeps else "Paused"
+            ),
+            "Night orders today": f"{figures['today_orders']:,}",
+            "Night orders estimated": f"{round(figures['plan_orders']):,}" if keeps else "0",
+            "Night total today": format_rupees_exact(figures["today_total"]),
+            "Night total at ₹25": format_rupees_exact(figures["plan_total"] if keeps else 0),
+        })
+    st.dataframe(pd.DataFrame(plan_rows), width="stretch", hide_index=True)
+
+    totals = plan_totals(scenario, kept)
+    change = ("+" if totals["change"] > 0 else "") + format_rupees_exact(totals["change"])
+    st.markdown(
+        '<div class="kpis">'
+        + "".join(
+            f'<div><div class="kpi-label">{label}</div><div class="kpi-value">{value}</div></div>'
+            for label, value in [
+                ("Total today", format_rupees_exact(totals["today"])),
+                ("Total under the plan", format_rupees_exact(totals["plan"])),
+                ("Change", change),
+            ]
+        )
+        + "</div>",
         unsafe_allow_html=True,
     )
 

@@ -1,0 +1,37 @@
+{
+  "created_by": "scenario_25.py",
+  "cities": {
+    "Bengaluru": {
+      "today_orders": 10070,
+      "today_margin_per_order": -1.769187964250248,
+      "today_total": -17815.722799999996,
+      "plan_orders": 9506.363027461486,
+      "plan_margin_per_order": 7.635405439301053,
+      "plan_total": 72584.93596784986
+    },
+    "Gurugram": {
+      "today_orders": 5239,
+      "today_margin_per_order": -50.65469589616339,
+      "today_total": -265379.9518,
+      "plan_orders": 4792.364367046215,
+      "plan_margin_per_order": -46.42589453529001,
+      "plan_total": -222489.80267916946
+    },
+    "Hyderabad": {
+      "today_orders": 5061,
+      "today_margin_per_order": -52.14308919185931,
+      "today_total": -263896.17439999996,
+      "plan_orders": 4834.561286001339,
+      "plan_margin_per_order": -43.28836436686065,
+      "plan_total": -209280.25050234434
+    },
+    "Mumbai": {
+      "today_orders": 8973,
+      "today_margin_per_order": -9.40840082469631,
+      "today_total": -84421.58059999999,
+      "plan_orders": 8172.13663764233,
+      "plan_margin_per_order": -1.1111424801245775,
+      "plan_total": -9080.408171466825
+    }
+  }
+}
