@@ -48,3 +48,8 @@
 - **How it was checked:** the script reproduces the expected margins per order (all -13.49, Bengaluru +7.64, Mumbai -1.11, Gurugram -46.43, Hyderabad -43.29) and the Bengaluru + Mumbai total of ₹63,505. It asserts that the control group's margin before store cost matches `dashboard/metrics.py`.
 - **Mistake found:** Claude Code's first version used each city's own "all users / control users" ratio, so the city figures did not match (total ₹69,344). It stopped and reported this. I chose one overall ratio (42,000 / 20,902), and the city-ratio results are shown in the report as a sensitivity check. Both lead to the same decision.
 - **My check:** 
+
+## 2026-12-24: Dashboard readability pass
+- **What AI did:** Claude Code changed only how `dashboard/app.py` looks: the recommendation card stands out, the margin build-up uses sideways bars with straight labels, night/day figures use normal text with a colour square, money columns are right-aligned, and the weekly margin chart has a zero line. No calculation, filter or data changed.
+- **How it was checked:** dashboard tests (6 passed), the app run with All / night / day without errors, and a look in the browser in light mode, dark mode and at phone width.
+- **Mistake found:** Claude Code first added a ₹ sign to the weekly margin axis, which made the week labels slant on desktop. It saw this in the browser and removed the sign.

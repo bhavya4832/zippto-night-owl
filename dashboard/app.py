@@ -39,7 +39,10 @@ st.markdown(
 /* Streamlit's top bar would cover the title, so it is made see-through. */
 [data-testid="stHeader"] {background: transparent;}
 h1 {font-size: 1.7rem !important; padding: 0 !important;}
-.headline {font-size: 1.15rem; font-weight: 600; margin: 0.15rem 0;}
+.headline {font-size: 1.35rem; font-weight: 650; line-height: 1.35; margin: 0.25rem 0;
+           max-width: 62ch; text-wrap: balance;}
+.st-key-card_headline {background: rgba(138, 107, 209, 0.09); border-color: rgba(138, 107, 209, 0.55) !important;}
+.kpis {font-variant-numeric: tabular-nums;}
 [class*="st-key-card"] {border: 1px solid rgba(128, 128, 140, 0.3); border-radius: 12px;}
 .card-title {font-size: 1.02rem; font-weight: 600;}
 .card-subtitle {font-size: 0.82rem; opacity: 0.7; margin-bottom: 0.25rem;}
@@ -50,7 +53,8 @@ h1 {font-size: 1.7rem !important; padding: 0 !important;}
        margin: 0.5rem 0 0.75rem;}
 .kpi-label {font-size: 0.8rem; opacity: 0.7;}
 .kpi-value {font-size: 1.55rem; font-weight: 600; white-space: nowrap;}
-.kpi-split {font-size: 0.78rem; white-space: nowrap;}
+.kpi-split {font-size: 0.8rem; white-space: nowrap;}
+.kpi-split i {display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px;}
 </style>
 """,
     unsafe_allow_html=True,
@@ -239,7 +243,9 @@ with st.container(border=True, key="card_plan"):
             "Night total today": format_rupees_exact(figures["today_total"]),
             "Night total at ₹25": format_rupees_exact(figures["plan_total"] if keeps else 0),
         })
-    st.dataframe(pd.DataFrame(plan_rows), width="stretch", hide_index=True)
+    plan_table = pd.DataFrame(plan_rows)
+    right = {name: st.column_config.Column(alignment="right") for name in plan_table.columns[1:]}
+    st.dataframe(plan_table, width="stretch", hide_index=True, column_config=right)
 
     totals = plan_totals(scenario, kept)
     change = ("+" if totals["change"] > 0 else "") + format_rupees_exact(totals["change"])
@@ -299,8 +305,8 @@ cells = ""
 for label, name, show in kpi_list:
     night_line = day_line = ""
     if both_sides:
-        night_line = f'<div class="kpi-split" style="color:{NIGHT}">Night {show(night_kpis[name])}</div>'
-        day_line = f'<div class="kpi-split" style="color:{DAY}">Day {show(day_kpis[name])}</div>'
+        night_line = f'<div class="kpi-split"><i style="background:{NIGHT}"></i>Night {show(night_kpis[name])}</div>'
+        day_line = f'<div class="kpi-split"><i style="background:{DAY}"></i>Day {show(day_kpis[name])}</div>'
     cells += (
         f'<div><div class="kpi-label">{label}</div>'
         f'<div class="kpi-value">{show(total_kpis[name])}</div>'
@@ -351,6 +357,7 @@ with col2, st.container(border=True, key="card_margin_week", height="stretch"):
     fig.update_xaxes(type="category", categoryorder="array",
                      categoryarray=[pd.Timestamp(w).strftime("%d %b") for w in selected_weeks])
     fig.update_yaxes(rangemode="tozero")
+    fig.add_hline(y=0, line_width=1.5, line_color="rgba(128, 128, 140, 0.9)")
     show_chart(fig)
     st.caption(
         "Store cost per night order is averaged over the whole period for each city, "
@@ -407,7 +414,7 @@ col1, col2 = st.columns(2)
 
 with col1, st.container(border=True, key="card_buildup", height="stretch"):
     card_header("Margin build-up per order",
-                "Average rupees per order. Costs point down and the parts add up to margin.",
+                "Average rupees per order. Costs point left and the parts add up to margin.",
                 [("Money earned", EARNED), ("Costs", COST), ("Final margin", FINAL)])
     kind_colours = {
         "Goods margin": EARNED, "Delivery fee": EARNED,
@@ -415,17 +422,22 @@ with col1, st.container(border=True, key="card_buildup", height="stretch"):
         "Margin": FINAL,
     }
     sides = [(name, part) for name, part in [("Night", night), ("Day", day)] if not part.empty]
-    fig = make_subplots(rows=1, cols=len(sides), shared_yaxes=True, horizontal_spacing=0.04,
+    fig = make_subplots(rows=1, cols=len(sides), shared_yaxes=True, horizontal_spacing=0.08,
                         subplot_titles=[name for name, part in sides])
+    # One scale for both panels, so night and day bars can be compared.
+    all_parts = [value for name, part in sides for value in margin_buildup(part).values()]
+    low, high = min(all_parts + [0]), max(all_parts + [0])
+    room = (high - low) * 0.2
     for column, (name, part) in enumerate(sides, start=1):
         parts = margin_buildup(part)
-        fig.add_bar(row=1, col=column, x=list(parts.keys()), y=list(parts.values()), name=name,
-                    marker_color=[kind_colours[label] for label in parts],
+        fig.add_bar(row=1, col=column, x=list(parts.values()), y=list(parts.keys()), name=name,
+                    orientation="h", marker_color=[kind_colours[label] for label in parts],
                     text=[f"{round(v)}" for v in parts.values()], textposition="outside",
                     cliponaxis=False)
-    # Panel titles keep the night and day colours.
-    for title in fig.layout.annotations:
-        title.font = dict(size=13, color=NIGHT if title.text == "Night" else DAY)
+        fig.add_vline(x=0, row=1, col=column, line_width=1.5, line_color="rgba(128, 128, 140, 0.9)")
+    # "reversed" puts the first part (Goods margin) at the top.
+    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(range=[low - room, high + room], nticks=5)
     show_chart(fig, height=340)
 
 with col2, st.container(border=True, key="card_experiment", height="stretch"):
@@ -488,6 +500,7 @@ with st.container(border=True, key="card_drill"):
         }),
         width="stretch",
         hide_index=True,
+        column_config={name: st.column_config.Column(alignment="right") for name in ["GMV", "Net GMV"]},
     )
 
 with st.expander("How margin, net GMV and night store cost are calculated"):
