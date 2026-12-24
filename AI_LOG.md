@@ -52,3 +52,9 @@
 
 ## 2026-12-24: CFO memo
 CFO memo (24 Dec): I personally analyzed the data, interpreted the findings, chose the ₹25 fee based on the analysis, and drafted the memo. AI assisted with editing and cross-checking the calculations.
+
+## 2026-12-24: ₹25 night fee scenario
+- **What AI did:** the method and the expected figures came from Claude in chat. Claude Code wrote the script, `scenario_25.py`, which creates `reports/scenario_25.md`. It did not change the dashboard, the memo, the existing business logic or `data/raw/`.
+- **How it was checked:** the script reproduces the expected margins per order (all -13.49, Bengaluru +7.64, Mumbai -1.11, Gurugram -46.43, Hyderabad -43.29) and the Bengaluru + Mumbai total of ₹63,505. It asserts that the control group's margin before store cost matches `dashboard/metrics.py`.
+- **Mistake found:** Claude Code's first version used each city's own "all users / control users" ratio, so the city figures did not match (total ₹69,344). It stopped and reported this. I chose one overall ratio (42,000 / 20,902), and the city-ratio results are shown in the report as a sensitivity check. Both lead to the same decision.
+- **My check:** 
