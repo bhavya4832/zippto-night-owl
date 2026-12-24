@@ -2,6 +2,29 @@
 
 const CITY_ROW = () => (window.innerWidth <= 980 ? 108 : 72);
 
+// ---------- icons: line drawings in the style of Lucide (lucide.dev, ISC licence) ----------
+const ICONS = {
+  ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  rupee: '<path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3M9 13c6.667 0 6.667-10 0-10"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  play: '<path d="M6 3l14 9-14 9Z"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  basket: '<path d="m5 11 4-7M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4M4.5 15.5h15"/>',
+  bike: '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
+  box: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73Z"/><path d="M12 22V12M3.3 7l8.7 5 8.7-5"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  check: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  down: '<path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
+  undo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+};
+const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const PART_ICONS = { "Goods margin": "basket", "Delivery fee": "rupee", "Rider": "bike", "Packaging": "box", "Store cost": "moon" };
+const STATUS_ICONS = { Losing: "down", Earning: "check", Pilot: "check", Kept: "check", Paused: "pause" };
+
 // ---------- number formats (Indian commas) ----------
 const whole = (v) => Math.round(v).toLocaleString("en-IN");
 const sign = (v) => (v < 0 ? "−" : "");
@@ -42,7 +65,7 @@ function partRows(parts) {
     const left = value < 0 ? 50 - width : 50;
     const colour = value < 0 ? "var(--red)" : "var(--green)";
     const text = Math.abs(value) < 0.5 ? "0" : `${value > 0 ? "+" : "−"}${Math.abs(value).toFixed(0)}`;
-    return `<div class="part"><span>${name}</span>
+    return `<div class="part"><span>${icon(PART_ICONS[name])}${name}</span>
       <span class="track"><i style="left:${left}%;width:${width}%;background:${colour}"></i></span><em>${text}</em></div>`;
   }).join("");
 }
@@ -72,7 +95,7 @@ function drawDecision(root, data, ui) {
       line.dataset.city = row.name;
       line.tabIndex = 0;
       line.setAttribute("role", "button");
-      line.innerHTML = `<span class="city">${row.name}</span><span class="flaps m"></span>
+      line.innerHTML = `<span class="city">${icon("pin")}${row.name}</span><span class="flaps m"></span>
         <span class="flaps t"></span><span class="flaps o hide-small"></span><button class="status"></button>`;
       list.appendChild(line);
     }
@@ -82,7 +105,7 @@ function drawDecision(root, data, ui) {
     flap(line.querySelector(".t"), rupeesWhole(row.total));
     flap(line.querySelector(".o"), whole(row.orders));
     const status = line.querySelector(".status");
-    status.textContent = row.status;
+    status.innerHTML = icon(STATUS_ICONS[row.status]) + row.status;
     status.className = `status ${row.status.toLowerCase()}`;
     root.querySelector("#hint").textContent = plan ? "Press a status to keep or pause that city." : "Press a city to see its boarding pass.";
     status.title = plan ? `${row.open ? "Pause" : "Keep"} night delivery in ${row.name}` : "Switch to the ₹25 plan to change status";
@@ -128,7 +151,7 @@ function drawPass(root, data, ui) {
     : plan ? "Estimated margin per order at ₹25." : "Margin per night order today.";
   pass.querySelector(".extra").innerHTML =
     (plan ? `<span class="stamp">ESTIMATE, NOT A TEST</span>` : "") +
-    (city ? ` <button class="reset" data-action="all">Show all cities</button>` : `<p>Select a city on the board to see its pass.</p>`);
+    (city ? ` <button class="reset" data-action="all">${icon("undo")}Show all cities</button>` : `<p>Select a city on the board to see its pass.</p>`);
 }
 
 // ---------- Gate 2: the habit ----------
@@ -149,10 +172,10 @@ function drawHabit(root, data, ui) {
     const band = weeks.map((w, i) => `${x(i)},${y(w.high)}`).concat(weeks.map((w, i) => `${x(i)},${y(w.low)}`).reverse());
     path.innerHTML = `<svg viewBox="0 0 800 320" role="img" aria-label="Lift in night orders falls from 37% in week 1 to 0% in week 8">
       ${[0, 20, 40].map((v) => `<line x1="50" x2="770" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v ? 1 : 3}"/><text x="4" y="${y(v) + 5}">${v}%</text>`).join("")}
-      <polygon points="${band.join(" ")}" fill="var(--cobalt)" opacity="0.14"/>
-      <polyline points="${weeks.map((w, i) => `${x(i)},${y(w.lift)}`).join(" ")}" fill="none" stroke="var(--cobalt)" stroke-width="5" stroke-linejoin="round"/>
-      ${weeks.map((w, i) => `<circle cx="${x(i)}" cy="${y(w.lift)}" r="6" fill="var(--paper)" stroke="var(--cobalt)" stroke-width="3"/><text x="${x(i)}" y="312" text-anchor="middle">Wk ${i + 1}</text>`).join("")}
-      <g class="plane"><circle r="24" fill="var(--yellow)"/><path fill="#0c1633" d="M16 0 4-3-3-14h-5l4 11-8 1-4-5h-4l3 10-3 10h4l4-5 8 1-4 11h5l7-11z"/></g>
+      <polygon points="${band.join(" ")}" fill="var(--series)" opacity="0.14"/>
+      <polyline points="${weeks.map((w, i) => `${x(i)},${y(w.lift)}`).join(" ")}" fill="none" stroke="var(--series)" stroke-width="5" stroke-linejoin="round"/>
+      ${weeks.map((w, i) => `<circle cx="${x(i)}" cy="${y(w.lift)}" r="6" fill="var(--paper)" stroke="var(--series)" stroke-width="3"/><text x="${x(i)}" y="312" text-anchor="middle">Wk ${i + 1}</text>`).join("")}
+      <g class="plane"><circle r="24" fill="var(--yellow)"/><path fill="#1e2026" d="M16 0 4-3-3-14h-5l4 11-8 1-4-5h-4l3 10-3 10h4l4-5 8 1-4 11h5l7-11z"/></g>
       <text class="now" x="400" y="20" text-anchor="middle">Lift in night orders, with 95% range</text></svg>`;
   }
   // The plane sits on the chosen week and tilts along the line.
@@ -221,7 +244,7 @@ function weeklyChart(explore, key, format) {
   const top = Math.max(...values, 0), bottom = Math.min(...values, 0);
   const x = (i) => 64 + (i + 0.5) * (520 / weeks.length);
   const y = (v) => 20 + (top - v) / (top - bottom || 1) * 180;
-  const series = [["night", "#4a78e0"], ["day", "#e0940a"]].map(([band, colour]) => {
+  const series = [["night", "#8b78cf"], ["day", "#e0940a"]].map(([band, colour]) => {
     const rows = explore.weekly.filter((r) => r.hour_band === band);
     const points = rows.map((r) => [x(weeks.indexOf(r.week_start)), y(r[key]), r]);
     return `<polyline points="${points.map((p) => `${p[0]},${p[1]}`).join(" ")}" fill="none" stroke="${colour}" stroke-width="3"/>` +
@@ -231,7 +254,7 @@ function weeklyChart(explore, key, format) {
   return `<svg viewBox="0 0 600 240" role="img">
     ${[top, 0, bottom].filter((v, i, a) => a.indexOf(v) === i).map((v) => `<line x1="60" x2="590" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="54" y="${y(v) + 4}" text-anchor="end">${key === "orders" ? whole(v) : rupeesWhole(v)}</text>`).join("")}
     ${series}${weeks.map((w, i) => (i % step ? "" : `<text x="${x(i)}" y="232" text-anchor="middle">${dayName(w)}</text>`)).join("")}</svg>
-    <p class="key">${[["night", "Night", "#4a78e0"], ["day", "Day", "#e0940a"]].filter(([band]) => explore.weekly.some((r) => r.hour_band === band))
+    <p class="key">${[["night", "Night", "#8b78cf"], ["day", "Day", "#e0940a"]].filter(([band]) => explore.weekly.some((r) => r.hour_band === band))
       .map(([, name, colour]) => `<span><i style="background:${colour}"></i>${name}</span>`).join("")}</p>`;
 }
 
@@ -246,7 +269,7 @@ function drawExplore(root, data) {
     `<div class="field"><p>Weeks starting</p><select data-week="from_week" aria-label="From week">${weekOptions(e.from_week)}</select>
       to <select data-week="to_week" aria-label="To week">${weekOptions(e.to_week)}</select></div>` +
     chips("Period", "since", [["true", "Since launch"], ["false", "All 16 weeks"]], [String(f.since)]) +
-    `<button class="reset" data-action="reset">Reset filters</button>`;
+    `<button class="reset" data-action="reset">${icon("undo")}Reset filters</button>`;
 
   const box = root.querySelector("#explore");
   if (e.empty) {
@@ -256,8 +279,9 @@ function drawExplore(root, data) {
   const measures = [["Orders", "orders", whole], ["GMV", "gmv", money], ["Net GMV, after refunds", "net_gmv", money],
     ["Average order value", "aov", rupees], ["Margin per order", "margin_per_order", rupees],
     ["Repeat rate (2+ orders)", "repeat_rate_pct", (v) => `${v.toFixed(2)}%`], ["On-time", "on_time_pct", (v) => `${v.toFixed(2)}%`]];
+  const KPI_ICONS = ["basket", "rupee", "undo", "ticket", "rupee", "repeat", "clock"];
   if (!box.querySelector(".kpi-strip")) {
-    box.innerHTML = `<div class="kpi-strip">${measures.map(([label]) => `<div class="kpi"><p>${label}</p><span class="flaps"></span><small></small><small></small></div>`).join("")}</div><div class="explore-grid"></div>`;
+    box.innerHTML = `<div class="kpi-strip">${measures.map(([label], n) => `<div class="kpi"><p>${icon(KPI_ICONS[n])} ${label}</p><span class="flaps"></span><small></small><small></small></div>`).join("")}</div><div class="explore-grid"></div>`;
   }
   const both = e.kpis.night && e.kpis.day;
   box.querySelectorAll(".kpi").forEach((tile, i) => {
@@ -305,7 +329,11 @@ export default function ({ data, parentElement, setStateValue }) {
     root.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("open", p.dataset.panel === ui.gate));
     root.querySelectorAll("[data-gate]").forEach((b) => b.setAttribute("aria-selected", b.dataset.gate === ui.gate));
     root.classList.toggle("night", ui.night);
-    root.querySelector(".sky").textContent = ui.night ? "Day view" : "Night view";
+    root.querySelector(".bar .sky").innerHTML = ui.night ? `${icon("sun")}Day view` : `${icon("moon")}Night view`;
+    const owl = root.querySelector(".owl");
+    owl.classList.toggle("small", ui.gate !== "decide");
+    owl.querySelector("span").textContent = ui.night ? "Hoot. I'm awake." : "Shh. Press to wake me.";
+    owl.setAttribute("aria-label", ui.night ? "The owl is awake. Switch to day view" : "The owl is asleep. Switch to night view");
     if (ui.gate === "decide") { flap(root.querySelector("#headline"), "CHARGE ₹25 AT NIGHT"); drawDecision(root, root.data, ui); }
     if (ui.gate === "habit") drawHabit(root, root.data, ui);
     if (ui.gate === "money") drawMoney(root, root.data, ui);
@@ -367,7 +395,18 @@ export default function ({ data, parentElement, setStateValue }) {
     if (column) root.querySelector("#hour-read").textContent = column.dataset.say;
   };
   root.onmouseover = readHour;
+  // The awake owl watches the pointer: each pupil moves a little towards it.
+  root.onpointermove = (event) => {
+    if (!ui.night) return;
+    const box = root.querySelector(".owl").getBoundingClientRect();
+    const x = event.clientX - (box.left + box.width / 2);
+    const y = event.clientY - (box.top + box.height / 2);
+    const far = Math.max(Math.hypot(x, y), 1);
+    const reach = Math.min(far / 40, 7);
+    root.querySelectorAll(".pupil").forEach((p) => (p.style.transform = `translate(${(x / far) * reach}px, ${(y / far) * reach}px)`));
+  };
   root.onfocusin = readHour;
 
+  root.querySelectorAll("[data-icon]").forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
   showGate();
 }

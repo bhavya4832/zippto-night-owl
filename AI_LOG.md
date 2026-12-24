@@ -59,3 +59,9 @@
 - **What AI did:** Claude Code rebuilt the dashboard as a custom Streamlit component. Python (`payload.py`, using `metrics.py`) does the maths; `ui/board.js` draws it. Figures for the experiment are typed into `experiment.json` from `reports/experiment.md`.
 - **How it was checked:** 8 dashboard tests passed, including two new ones (every `experiment.json` weekly figure against the report, and the drill-down down to hours). Filters, drill-down, plan switch and night view were tried in the browser, plus phone width.
 - **Mistake found:** Claude Code's first test assumed Mumbai has 4 stores; it has 7 (4 open at night). The browser check also showed the headline breaking inside a word on phones and figures overlapping. All were fixed.
+
+## 2026-12-24: Calmer colours, owl and icons
+- **What I decided:** the board was too blue; I asked for an owl that wakes in night view, and icons.
+- **What AI did:** Claude Code changed the board to charcoal, drew an original owl (asleep by day, awake and watching the pointer at night) and added Lucide-style icons drawn inline. No calculation changed.
+- **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, and the pages were viewed in day view, night view and at phone width.
+- **Mistake found:** the first version wrapped "Goods margin" onto two lines. It was seen in the browser and fixed.

@@ -2,15 +2,44 @@
   <header class="bar">
     <div class="brand"><strong>Zippto Night Owl</strong><span>Night departures, 00:00 to 04:00 IST</span></div>
     <nav class="gates" role="tablist" aria-label="Sections">
-      <button role="tab" data-gate="decide">Decision</button>
-      <button role="tab" data-gate="habit">Habit</button>
-      <button role="tab" data-gate="money">Money</button>
-      <button role="tab" data-gate="explore">Explore</button>
+      <button role="tab" data-gate="decide"><span data-icon="ticket"></span>Decision</button>
+      <button role="tab" data-gate="habit"><span data-icon="repeat"></span>Habit</button>
+      <button role="tab" data-gate="money"><span data-icon="rupee"></span>Money</button>
+      <button role="tab" data-gate="explore"><span data-icon="search"></span>Explore</button>
     </nav>
     <button class="sky" data-action="sky">Night view</button>
   </header>
 
   <main>
+    <!-- An original owl drawing. Press it to switch between day and night. -->
+    <button class="owl" data-action="sky">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <g class="awake">
+          <path fill="#ffc62e" d="M172 14a22 22 0 1 0 22 30 18 18 0 0 1-22-30Z"/>
+          <g fill="#ffc62e"><circle class="star" cx="22" cy="34" r="3.5"/><circle class="star" cx="40" cy="10" r="2.5"/><circle class="star" cx="188" cy="86" r="3"/></g>
+        </g>
+        <path d="M8 178q50-10 96 0t88-4" fill="none" stroke="#8a6a4f" stroke-width="10" stroke-linecap="round"/>
+        <g class="body">
+          <path fill="#7d6b91" d="M52 72 46 30q22 6 32 18 22-8 44 0 10-12 32-18l-6 42q12 22 10 48-4 54-58 54t-58-54q-2-26 10-48Z"/>
+          <path fill="#665678" d="M43 108q-12 40 22 58-10-30-4-56ZM157 108q12 40-22 58 10-30 4-56Z"/>
+          <ellipse cx="100" cy="138" rx="36" ry="33" fill="#efe6d8"/>
+          <path d="m82 126 8 8 8-8m4 0 8 8 8-8m-26 18 8 8 8-8" fill="none" stroke="#c3ad8e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="76" cy="86" r="27" fill="#fbf7ef"/><circle cx="124" cy="86" r="27" fill="#fbf7ef"/>
+          <g class="asleep" fill="none" stroke="#3b3046" stroke-width="5" stroke-linecap="round">
+            <path d="M62 87q14 13 28 0M110 87q14 13 28 0"/>
+          </g>
+          <g class="awake"><g class="lids">
+            <circle cx="76" cy="86" r="18" fill="#ffc62e"/><circle cx="124" cy="86" r="18" fill="#ffc62e"/>
+            <g class="pupil"><circle cx="76" cy="86" r="10" fill="#1e2026"/><circle cx="80" cy="82" r="3" fill="#fff"/></g>
+            <g class="pupil"><circle cx="124" cy="86" r="10" fill="#1e2026"/><circle cx="128" cy="82" r="3" fill="#fff"/></g>
+          </g></g>
+          <path fill="#f29b2c" d="M90 100h20l-10 18Z"/>
+        </g>
+        <path d="M80 172v10m10-10v10m20-10v10m10-10v10" stroke="#f29b2c" stroke-width="6" stroke-linecap="round"/>
+        <g class="asleep zzz"><text x="160" y="52" font-size="18">z</text><text x="166" y="40" font-size="22">z</text><text x="172" y="28" font-size="26">z</text></g>
+      </svg>
+      <span></span>
+    </button>
     <section data-panel="decide">
       <h1 class="headline" aria-label="Charge ₹25 at night">
         <span class="flaps big" id="headline"></span>
@@ -44,7 +73,7 @@
           <p id="week-name"></p>
           <div class="flaps huge" id="lift"></div>
           <p id="lift-note"></p>
-          <button class="action" data-action="play">Play all 8 weeks</button>
+          <button class="action" data-action="play"><span data-icon="play"></span>Play all 8 weeks</button>
         </div>
         <div class="path">
           <div id="path"></div>
