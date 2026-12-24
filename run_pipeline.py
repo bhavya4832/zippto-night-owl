@@ -37,6 +37,12 @@ for name in RAW_FILES:
     if not (ROOT / "data" / "raw" / name).exists():
         sys.exit(f"Missing raw file: data/raw/{name}")
 
+# A new venv does not have the "zippto-venv" notebook kernel yet. Create it inside venv/.
+if not (ROOT / "venv" / "share" / "jupyter" / "kernels" / "zippto-venv" / "kernel.json").exists():
+    print("Creating the zippto-venv notebook kernel inside venv/ ...", flush=True)
+    subprocess.run([str(VENV_PYTHON), "-m", "ipykernel", "install", "--prefix", str(ROOT / "venv"),
+                    "--name", "zippto-venv", "--display-name", "Python (zippto venv)"], check=True)
+
 # 1. Notebooks, one after the other. If one fails, the pipeline stops.
 for name in NOTEBOOKS:
     start = time.time()
