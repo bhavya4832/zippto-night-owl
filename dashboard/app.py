@@ -22,13 +22,21 @@ DAY = "#F2705A"
 # The experiment card compares night orders only, so it uses two purples.
 CONTROL = "#BCA9E3"
 FREE = NIGHT
+# Margin build-up colours. All three can be read on a white and on a dark page.
+EARNED = "#2E9E6B"
+COST = "#D9962B"
+FINAL = "#3B82C4"
 
 st.set_page_config(page_title="Zippto Night Owl", layout="wide")
 
 st.markdown(
     """
 <style>
-.block-container {padding: 2.5rem 2rem 3rem;}
+.block-container {padding: 2rem 2rem 3rem;}
+/* Streamlit's top bar would cover the title, so it is made see-through. */
+[data-testid="stHeader"] {background: transparent;}
+h1 {font-size: 1.7rem !important; padding: 0 !important;}
+.headline {font-size: 1.15rem; font-weight: 600; margin: 0.15rem 0;}
 [class*="st-key-card"] {border: 1px solid rgba(128, 128, 140, 0.3); border-radius: 12px;}
 .card-title {font-size: 1.02rem; font-weight: 600;}
 .card-subtitle {font-size: 0.82rem; opacity: 0.7; margin-bottom: 0.25rem;}
@@ -86,12 +94,14 @@ THEME_SWITCH = """
 function chooseTheme(mode) {
   const menu = document.querySelector('[data-testid="stMainMenu"] button');
   if (!menu) return;
-  menu.click();
+  const isOpen = () => document.querySelector('[data-testid^="stMainMenuItem-"]') !== null;
+  // Open the menu only if it is closed, pick the theme, then close it if still open.
+  if (!isOpen()) menu.click();
   setTimeout(() => {
     const choice = document.querySelector('[data-testid="stMainMenuItem-theme-' + mode + '"]');
     if (choice) choice.click();
-    if (document.querySelector('[data-testid^="stMainMenuItem-"]')) menu.click();
-  }, 150);
+    setTimeout(() => { if (isOpen()) menu.click(); }, 200);
+  }, 200);
 }
 
 function isDark() {
@@ -180,6 +190,19 @@ filtered = filter_orders(
 st.title("Zippto Night Owl")
 st.caption("Delivered, non-test orders only. Night is 00:00 to 04:00 IST.")
 
+# The recommendation is for all cities since launch, so the filters do not change it.
+launch_night = filter_orders(df, since_launch_only=True, hour_bands=["night"])
+night_margin_today = format_rupees(compute_kpis(launch_night)["margin_per_order"])
+with st.container(border=True, key="card_headline"):
+    st.markdown(
+        '<div class="card-subtitle">Recommendation (all cities, since launch)</div>'
+        '<div class="headline">Charge ₹25 at night. Keep Bengaluru and Mumbai as monitored pilots. '
+        'Pause Gurugram and Hyderabad.</div>'
+        f'<div class="card-subtitle">Night margin today: {night_margin_today} per order. '
+        'The plan relies on an estimate, not a test.</div>',
+        unsafe_allow_html=True,
+    )
+
 if filtered.empty:
     st.warning("No orders match the current filters. Change them or press Reset filters.")
     st.stop()
@@ -211,30 +234,33 @@ kpi_list = [
     ("On-time", "on_time_pct", lambda v: f"{v:.2f}%"),
 ]
 
+# With only one side selected, the line under a figure would repeat the figure itself.
+both_sides = not night.empty and not day.empty
+if both_sides:
+    kpi_note = "Current selection."
+else:
+    kpi_note = "Current selection: " + ("night" if day.empty else "day") + " orders only."
+
 cells = ""
 for label, name, show in kpi_list:
-    night_line = f'<div class="kpi-split" style="color:{NIGHT}">Night {show(night_kpis[name])}</div>'
-    day_line = f'<div class="kpi-split" style="color:{DAY}">Day {show(day_kpis[name])}</div>'
+    night_line = day_line = ""
+    if both_sides:
+        night_line = f'<div class="kpi-split" style="color:{NIGHT}">Night {show(night_kpis[name])}</div>'
+        day_line = f'<div class="kpi-split" style="color:{DAY}">Day {show(day_kpis[name])}</div>'
     cells += (
         f'<div><div class="kpi-label">{label}</div>'
         f'<div class="kpi-value">{show(total_kpis[name])}</div>'
-        f'{"" if night.empty else night_line}'
-        f'{"" if day.empty else day_line}</div>'
+        f'{night_line + day_line if both_sides else ""}</div>'
     )
 
 with st.container(border=True, key="card_kpi"):
     card_header(
         "Key figures",
-        "Current selection. Repeat rate is the share of customers with 2 or more orders "
+        f"{kpi_note} Repeat rate is the share of customers with 2 or more orders "
         "in that group of orders.",
-        night_day_legend,
+        night_day_legend if both_sides else [],
     )
     st.markdown(f'<div class="kpis">{cells}</div>', unsafe_allow_html=True)
-
-st.info(
-    "Store cost per night order is averaged over the whole period for each city, "
-    "so weekly margins are approximate."
-)
 
 # ---------------------------------------------------------------------------
 # Row 1: weekly orders, weekly margin, night margin by city
@@ -272,31 +298,52 @@ with col2, st.container(border=True, key="card_margin_week", height="stretch"):
                      categoryarray=[pd.Timestamp(w).strftime("%d %b") for w in selected_weeks])
     fig.update_yaxes(rangemode="tozero")
     show_chart(fig)
+    st.caption(
+        "Store cost per night order is averaged over the whole period for each city, "
+        "so weekly margins are approximate."
+    )
+
+# The city chart uses every filter except City, so all four cities stay visible.
+all_city_orders = filter_orders(
+    df,
+    since_launch_only=since_launch_only,
+    hour_bands=None if night_day_choice == "All" else [night_day_choice],
+    time_slots=selected_slots,
+    weeks=selected_weeks,
+    experiment_groups=selected_groups,
+)
+all_city_night = all_city_orders[all_city_orders["hour_band"] == "night"]
 
 with col3, st.container(border=True, key="card_city", height="stretch"):
-    card_header("Night margin per order by city", "Night orders only, rupees",
-                [] if night.empty else [("Night", NIGHT)])
-    if night.empty:
-        st.caption("No night orders in this selection.")
+    card_header("Night margin per order by city",
+                "All four cities, rupees. The City filter only highlights; other filters apply.",
+                [] if all_city_night.empty else [("Night", NIGHT)])
+    if all_city_night.empty:
+        st.caption("No night orders with these filters.")
     else:
-        city_night = summarize_by(night, ["city"]).sort_values("margin_per_order", ascending=False)
-        values = city_night["margin_per_order"]
+        margins = summarize_by(all_city_night, ["city"])
+        margins = margins.set_index(margins["city"].astype(str))["margin_per_order"]
+        # reindex keeps a city in the chart even if it has no night orders here.
+        margins = margins.reindex(sorted(df["city"].cat.categories)).sort_values(ascending=False)
+        faded = "rgba(138, 107, 209, 0.3)"
         fig = go.Figure(
             go.Bar(
-                x=values,
-                y=city_night["city"].astype(str),
+                x=margins.values,
+                y=margins.index,
                 orientation="h",
-                marker_color=NIGHT,
-                text=[format_rupees(v) for v in values],
+                marker_color=[NIGHT if not selected_cities or city in selected_cities else faded
+                              for city in margins.index],
+                text=["no orders" if pd.isna(v) else format_rupees(v) for v in margins],
                 textposition="outside",
                 cliponaxis=False,
             )
         )
         # Leave room beside the bars for the value labels.
-        low, high = min(values.min(), 0), max(values.max(), 0)
+        low, high = min(margins.min(), 0), max(margins.max(), 0)
         room = (high - low) * 0.35
         fig.update_xaxes(range=[low - room if low < 0 else 0, high + room if high > 0 else 0],
                          nticks=5)
+        fig.add_vline(x=0, line_width=1.5, line_color="rgba(128, 128, 140, 0.9)")
         show_chart(fig)
 
 # ---------------------------------------------------------------------------
@@ -307,14 +354,24 @@ col1, col2 = st.columns(2)
 with col1, st.container(border=True, key="card_buildup", height="stretch"):
     card_header("Margin build-up per order",
                 "Average rupees per order. Costs point down and the parts add up to margin.",
-                night_day_legend)
-    fig = go.Figure()
-    for label, part, colour in [("night", night, NIGHT), ("day", day, DAY)]:
-        if part.empty:
-            continue
+                [("Money earned", EARNED), ("Costs", COST), ("Final margin", FINAL)])
+    kind_colours = {
+        "Goods margin": EARNED, "Delivery fee": EARNED,
+        "Rider": COST, "Packaging": COST, "Store cost": COST,
+        "Margin": FINAL,
+    }
+    sides = [(name, part) for name, part in [("Night", night), ("Day", day)] if not part.empty]
+    fig = make_subplots(rows=1, cols=len(sides), shared_yaxes=True, horizontal_spacing=0.04,
+                        subplot_titles=[name for name, part in sides])
+    for column, (name, part) in enumerate(sides, start=1):
         parts = margin_buildup(part)
-        fig.add_bar(x=list(parts.keys()), y=list(parts.values()), name=label, marker_color=colour,
-                    text=[f"{round(v)}" for v in parts.values()], textposition="outside", cliponaxis=False)
+        fig.add_bar(row=1, col=column, x=list(parts.keys()), y=list(parts.values()), name=name,
+                    marker_color=[kind_colours[label] for label in parts],
+                    text=[f"{round(v)}" for v in parts.values()], textposition="outside",
+                    cliponaxis=False)
+    # Panel titles keep the night and day colours.
+    for title in fig.layout.annotations:
+        title.font = dict(size=13, color=NIGHT if title.text == "Night" else DAY)
     show_chart(fig, height=340)
 
 with col2, st.container(border=True, key="card_experiment", height="stretch"):
