@@ -1,6 +1,7 @@
 <div class="terminal">
   <header class="bar">
     <div class="brand"><strong>Zippto Night Owl</strong><span>Night departures, 00:00 to 04:00 IST</span></div>
+    <div class="skyline" aria-hidden="true"></div>
     <nav class="gates" role="tablist" aria-label="Sections">
       <button role="tab" data-gate="decide"><span data-icon="ticket"></span>Decision</button>
       <button role="tab" data-gate="habit"><span data-icon="repeat"></span>Habit</button>
@@ -39,6 +40,8 @@
   </header>
 
   <main>
+    <!-- Money page only: the sky of the chosen hour, behind everything. -->
+    <div class="backdrop" aria-hidden="true"><i class="orbit"></i></div>
     <section data-panel="decide">
       <h1 class="headline" aria-label="Charge ₹25 at night">
         <span class="flaps big" id="headline"></span>
@@ -92,7 +95,6 @@
       <div class="chips" id="hour-cities" role="group" aria-label="City"></div>
       <div class="money-grid">
         <article class="pass clock">
-          <div id="scene"></div>
           <div class="pass-body">
             <div class="clock-line"><span class="flaps" id="clock-hour"></span><span class="flaps" id="clock-margin"></span></div>
             <p class="hour-read" id="hour-read" aria-live="polite"></p>
@@ -136,4 +138,5 @@
       <div id="explore"></div>
     </section>
   </main>
+  <div class="skyline footline" aria-hidden="true"></div>
 </div>

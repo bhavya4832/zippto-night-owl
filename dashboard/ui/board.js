@@ -25,6 +25,36 @@ const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"
 const PART_ICONS = { "Goods margin": "basket", "Delivery fee": "rupee", "Rider": "bike", "Packaging": "box", "Store cost": "moon" };
 const STATUS_ICONS = { Losing: "down", Earning: "check", Pilot: "check", Kept: "check", Paused: "pause" };
 
+// ---------- a landmark for each city, drawn as a flat silhouette ----------
+const SKYLINES = {
+  // Bengaluru: the domed assembly building among garden trees.
+  Bengaluru: '<circle cx="28" cy="52" r="15"/><circle cx="52" cy="56" r="11"/><path d="M26 60h4v10h-4zM50 62h4v8h-4z"/><path d="M80 70V46h140v24h-14V54h-8v16h-12V54h-8v16h-12V54h-8v16h-12V54h-8v16h-12V54h-8v16h-12V54h-8v16zM76 40h148v6H76zM122 40V28h56v12zM130 28q20-30 40 0zM148 14V4h4v10z"/><circle cx="248" cy="56" r="11"/><circle cx="272" cy="50" r="17"/><path d="M246 62h4v8h-4zM270 60h4v10h-4z"/>',
+  // Mumbai: the arch by the sea, with waves.
+  Mumbai: '<path d="M20 70V44h14v26zM40 70V30h18v40zM246 70V36h16v34zM268 70V48h14v22z"/><path d="M96 70V22h108v48h-34V50q0-20-20-20t-20 20v20zM90 16h120v6H90zM100 16V6h10v10zM190 16V6h10v10zM128 16q22-20 44 0z"/><path d="M0 66q12-8 24 0t24 0 24 0 24 0v4H0zM204 66q12-8 24 0t24 0 24 0 24 0v4h-96z"/>',
+  // Gurugram: glass office towers and the metro line.
+  Gurugram: '<path d="M34 70V34h26v36zM66 70V12l26 8v50zM98 70V42h22v28zM128 70V4h30v66zM166 70V26h24v44zM196 70V16l28-8v62zM232 70V40h30v30z"/><path d="M0 52h300v5H0z" opacity="0.7"/><path d="M14 56h4v14h-4zM282 56h4v14h-4z"/>',
+  // Hyderabad: the four towers of the old city.
+  Hyderabad: '<path d="M84 70V14h10v56zM112 70V24h8v46zM180 70V24h8v46zM206 70V14h10v56z"/><path d="M82 14q7-18 14 0zM204 14q7-18 14 0zM110 24q6-14 12 0zM178 24q6-14 12 0z"/><path d="M94 70V34h112v36h-36V56q0-16-20-16t-20 16v14zM94 28h112v3H94z"/><path d="M30 70V54h34v16zM236 70V50h34v20z"/>',
+};
+
+// The city chosen on the open page, or null for the general look.
+function themeCity(root, ui) {
+  if (ui.gate === "decide") return ui.city;
+  if (ui.gate === "money") return ui.hourCity === "All cities" ? null : ui.hourCity;
+  if (ui.gate === "explore") return root.data.filters.cities.length === 1 ? root.data.filters.cities[0] : null;
+  return null; // Habit has no city choice
+}
+
+function applyTheme(root, ui) {
+  const city = themeCity(root, ui);
+  if ((root.dataset.theme || "") === (city || "")) return;
+  root.dataset.theme = city || "";
+  root.querySelectorAll(".skyline").forEach((el) => {
+    el.innerHTML = city ? `<svg viewBox="0 0 300 70" preserveAspectRatio="xMidYMax meet">${SKYLINES[city]}</svg>` : "";
+    el.title = city || "";
+  });
+}
+
 // ---------- number formats (Indian commas) ----------
 const whole = (v) => Math.round(v).toLocaleString("en-IN");
 const sign = (v) => (v < 0 ? "−" : "");
@@ -205,25 +235,26 @@ function drawHabit(root, data, ui) {
 }
 
 // ---------- Gate 3: the money ----------
-// A small sky for the chosen hour: the sun crosses it from 06:00 to 18:00, the moon the rest of the time.
-function scene(hour) {
+// The chosen hour paints the page background: the sun crosses it from 06:00 to 18:00, the moon the rest of the time.
+function paintSky(root, hour) {
   const daytime = hour >= 6 && hour < 18;
   const way = ((hour + (daytime ? -6 : 6)) % 24) / 12; // 0 = rising, 1 = setting
-  const x = 30 + way * 240, y = 100 - Math.sin(way * Math.PI) * 68;
-  const sky = daytime ? (hour < 9 || hour >= 16 ? "#ffcfa8" : "#ffe7a3") : (hour < 4 ? "#1d6f69" : "#4f9a8c");
-  const stars = daytime ? "" : [[40, 30], [85, 18], [130, 40], [190, 22], [250, 46], [270, 18]]
-    .map(([sx, sy]) => `<circle cx="${sx}" cy="${sy}" r="1.8" fill="#fff8ea"/>`).join("");
-  const body = daytime ? `<circle cx="${x}" cy="${y}" r="17" fill="#f29b2c"/>`
-    : `<path transform="translate(${x - 14} ${y - 14})" d="M16 0a15 15 0 1 0 15 21A13 13 0 0 1 16 0Z" fill="#fff3c4"/>`;
-  return `<svg viewBox="0 0 300 130" aria-hidden="true"><rect width="300" height="130" fill="${sky}"/>${stars}${body}
-    <path d="M0 108q70-24 150-4t150-8v34H0Z" fill="#2d2542" opacity="0.85"/></svg>`;
+  const back = root.querySelector(".backdrop");
+  const lowSun = daytime && (hour < 9 || hour >= 16);
+  back.style.setProperty("--hour-sky", !daytime ? "rgba(122, 104, 196, 0.24)" : lowSun ? "rgba(255, 140, 90, 0.26)" : "rgba(255, 200, 70, 0.26)");
+  back.classList.toggle("moonlit", !daytime);
+  const orbit = back.querySelector(".orbit");
+  orbit.innerHTML = icon(daytime ? "sun" : "moon");
+  // It stays on the right half, so it never sits behind the words.
+  orbit.style.left = `${62 + way * 30}%`;
+  orbit.style.top = `${150 - Math.sin(way * Math.PI) * 130}px`;
 }
 
 function drawClock(root, data, ui) {
   const rows = data.hours[ui.hourCity];
   const row = rows.find((h) => h.hour === ui.hour);
   const name = `${String(ui.hour).padStart(2, "0")}:00`;
-  root.querySelector("#scene").innerHTML = scene(ui.hour);
+  paintSky(root, ui.hour);
   flap(root.querySelector("#clock-hour"), name);
   flap(root.querySelector("#clock-margin"), row ? rupees(row.margin) : "CLOSED");
   root.querySelector("#clock-margin").classList.toggle("loss", !!row && row.margin < 0);
@@ -401,6 +432,7 @@ export default function ({ data, parentElement, setStateValue }) {
     root.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("open", p.dataset.panel === ui.gate));
     root.querySelectorAll("[data-gate]").forEach((b) => b.setAttribute("aria-selected", b.dataset.gate === ui.gate));
     root.classList.toggle("night", ui.night);
+    root.dataset.gate = ui.gate;
     const owl = root.querySelector(".owl");
     owl.setAttribute("aria-label", ui.night ? "The owl is awake. Switch to day view" : "The owl is asleep. Switch to night view");
     owl.querySelector(".owl-hint").textContent = ui.night ? "Press the owl for day view" : "Press the owl for night view";
@@ -409,36 +441,24 @@ export default function ({ data, parentElement, setStateValue }) {
     if (ui.gate === "habit") drawHabit(root, root.data, ui);
     if (ui.gate === "money") drawMoney(root, root.data, ui);
     if (ui.gate === "explore") drawExplore(root, root.data);
+    applyTheme(root, ui);
   }
 
-  // Day to night: the new sky spreads out from the owl while the moon (or sun) rises across the page.
+  // Day to night: the new colours spread out from the owl.
   if (!document.getElementById("board-sky")) {
     const style = document.createElement("style");
     style.id = "board-sky"; // the browser's page-change effect is styled on the document, not inside the board
     style.textContent = "::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }";
     document.head.appendChild(style);
   }
-  function riseOrb() {
-    root.querySelector(".orb")?.remove();
-    const orb = document.createElement("div");
-    orb.className = "orb";
-    orb.innerHTML = icon(ui.night ? "moon" : "sun");
-    root.appendChild(orb);
-    orb.animate([
-      { transform: "translate(8vw, 90vh) rotate(-40deg) scale(0.7)", opacity: 0 },
-      { transform: "translate(32vw, 30vh) rotate(0deg) scale(1.15)", opacity: 1, offset: 0.4 },
-      { transform: "translate(62vw, 16vh) rotate(10deg) scale(1)", opacity: 1, offset: 0.7 },
-      { transform: "translate(88vw, 2vh) rotate(30deg) scale(0.4)", opacity: 0 },
-    ], { duration: 1700, easing: "cubic-bezier(0.35, 0.1, 0.35, 1)" }).onfinish = () => orb.remove();
-  }
   function switchSky() {
     const change = () => { ui.night = !ui.night; showGate(); };
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
-    if (!document.startViewTransition) { change(); riseOrb(); return; } // older browsers: just the sun or moon
+    if (!document.startViewTransition) return change(); // older browsers switch at once
     const box = root.querySelector(".owl svg").getBoundingClientRect();
     const x = box.left + box.width / 2, y = box.top + box.height / 2;
     const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    const transition = document.startViewTransition(() => { change(); riseOrb(); });
+    const transition = document.startViewTransition(change);
     transition.ready.then(() => document.documentElement.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
       { duration: 1100, easing: "cubic-bezier(0.45, 0, 0.25, 1)", pseudoElement: "::view-transition-new(root)" },
@@ -451,7 +471,7 @@ export default function ({ data, parentElement, setStateValue }) {
   root.onclick = (event) => {
     const hit = (selector) => event.target.closest(selector);
     let el;
-    if ((el = hit("[data-gate]"))) { stop(); ui.gate = el.dataset.gate; showGate(); }
+    if ((el = hit("button[data-gate]"))) { stop(); ui.gate = el.dataset.gate; showGate(); }
     else if (hit("[data-action='sky']")) switchSky();
     else if (hit("[data-action='day']")) {
       stop();
@@ -494,6 +514,7 @@ export default function ({ data, parentElement, setStateValue }) {
     else if ((el = hit("[data-open]"))) {
       send(root.data.explore.drill.city ? { drill_store: el.dataset.open } : { drill_city: el.dataset.open });
     }
+    applyTheme(root, ui); // a city may just have been chosen
   };
   root.onkeydown = (event) => {
     // Arrow keys move the plane, for people who do not use a mouse.

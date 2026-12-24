@@ -88,3 +88,8 @@
 - **What AI did:** Claude Code made the new view spread out from the owl while a moon or sun crosses the page. On Money it added a 24-hour clock that can be played, and a break-even lab with sliders for night fee, rider cost and store cost.
 - **How it was checked:** the lab shows the known night margin (−₹21.52 all cities, −₹1.77 and −₹17,816 for Bengaluru) before any slider is moved; "break-even fee" gives ₹0.00 margin; 8 dashboard tests passed; day, night and phone views were looked at.
 - **Limit to remember:** the lab is arithmetic only and assumes the same number of orders. The sliders' sums are done in `board.js`, unlike the other figures, which come from Python.
+
+## 2026-12-24: City themes and a background sky
+- **What I decided:** remove the flying sun and moon, put the hour's sky in the page background, and give each city its own look.
+- **What AI did:** Claude Code removed the flying icon (the colour spread stays), moved the Money page's sun or moon into the background, and added colours and an original landmark drawing for each city. No calculation changed.
+- **How it was checked:** 8 dashboard tests passed, the design checker reported nothing, and the city looks were viewed in the browser, including one in night view and one at phone width.

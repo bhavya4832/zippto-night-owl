@@ -16,11 +16,45 @@
     radial-gradient(circle, rgba(255, 244, 214, 0.55) 1.2px, transparent 2px) 0 0 / 137px 113px,
     radial-gradient(circle, rgba(255, 244, 214, 0.35) 1px, transparent 1.8px) 61px 47px / 89px 149px,
     radial-gradient(900px 420px at 88% 60px, rgba(255, 214, 120, 0.28), transparent 70%),
-    linear-gradient(var(--floor) 0, #1d6f69 700px, #217570 100%);
+    linear-gradient(var(--floor) 0, color-mix(in srgb, var(--floor) 90%, white) 100%);
 }
 /* Words that sit straight on the sky are light. */
 .night .title, .night .lede, .night .fine { color: #fffaf0; }
 .night .lede span { color: #cfeae3; }
+/* A look for each city: marigold Mumbai, garden-green Bengaluru, glass-teal Gurugram, rose Hyderabad.
+   "All cities" keeps the general plum and yellow. Red and green keep their money meaning everywhere. */
+.terminal:not(.night)[data-theme="Bengaluru"] { --floor: #f4f9ee; --ink: #1f3322; --soft: #52684f; --line: #d8e7c9; --accent: #2f6b35; --tint: #e0efd0; --wash: #eff7e6; --flap: #e0efd0; --flap-low: #d3e7bd; --series: #2f6b35; }
+.terminal:not(.night)[data-theme="Mumbai"] { --floor: #fff7ee; --ink: #3b2614; --soft: #75583f; --line: #f2ddc4; --accent: #a4500f; --tint: #ffe6c9; --wash: #fff1df; --flap: #ffe6c9; --flap-low: #fbdab0; --series: #a4500f; }
+.terminal:not(.night)[data-theme="Gurugram"] { --floor: #eef8f7; --ink: #102f31; --soft: #476668; --line: #cbe6e4; --accent: #0f6b6b; --tint: #d5eeeb; --wash: #e9f6f5; --flap: #d5eeeb; --flap-low: #c4e6e2; --series: #0f6b6b; }
+.terminal:not(.night)[data-theme="Hyderabad"] { --floor: #fdf4f8; --ink: #3a1c2c; --soft: #74505f; --line: #f1d5e1; --accent: #952c60; --tint: #f9dfea; --wash: #fcedf3; --flap: #f9dfea; --flap-low: #f4cddd; --series: #952c60; }
+.terminal.night[data-theme="Bengaluru"] { --floor: #2c5e34; --accent: #2f6b35; --series: #2f6b35; }
+.terminal.night[data-theme="Mumbai"] { --floor: #94511a; --accent: #94480c; --series: #a4500f; }
+.terminal.night[data-theme="Gurugram"] { --floor: #1d6570; --accent: #0f6070; --series: #0f6b6b; }
+.terminal.night[data-theme="Hyderabad"] { --floor: #843560; --accent: #8a2a58; --series: #952c60; }
+.terminal[data-theme="Bengaluru"] { --yellow: #b9dd84; }
+.terminal[data-theme="Mumbai"] { --yellow: #ffb45e; }
+.terminal[data-theme="Gurugram"] { --yellow: #93d6cf; }
+.terminal[data-theme="Hyderabad"] { --yellow: #f4aec8; }
+.terminal { position: relative; overflow-x: clip; transition: background-color 0.5s, color 0.5s; }
+.bar { transition: background-color 0.5s; }
+
+/* The city's landmark: in the top bar, and large and faint at the foot of the page. */
+.skyline { flex: 1; min-width: 0; align-self: flex-end; height: 68px; color: #2d2542; }
+.skyline svg { width: 100%; height: 100%; display: block; fill: currentColor; animation: arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.footline { height: 150px; color: var(--accent); opacity: 0.22; margin-top: -40px; }
+.night .footline { color: #fff3d6; }
+.terminal[data-theme=""] .footline, .terminal:not([data-theme]) .footline { display: none; }
+
+/* The Money page's sky for the chosen hour. */
+main { position: relative; z-index: 0; }
+.backdrop { display: none; position: absolute; top: 0; left: calc(50% - 50vw); width: 100vw; height: 420px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--hour-sky, transparent), transparent); }
+.terminal[data-gate="money"] .backdrop { display: block; }
+.orbit { position: absolute; width: 84px; height: 84px; color: #f29b2c; filter: drop-shadow(0 0 18px currentColor); transition: left 0.45s, top 0.45s; }
+.orbit .icon { width: 100%; height: 100%; fill: currentColor; stroke-width: 1.6; }
+.moonlit .orbit { color: #8a78c4; }
+.night .moonlit .orbit { color: #fff3c4; }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 ::selection { background: var(--yellow); color: #2d2542; }
 button, input, select { font: inherit; color: inherit; }
@@ -32,7 +66,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 
 /* ---------- top sign ---------- */
 .bar { background: var(--yellow); color: #2d2542; display: flex; align-items: stretch; gap: 24px; padding: 0 32px; flex-wrap: wrap; }
-.brand { padding: 10px 0; margin-right: auto; }
+.brand { padding: 10px 0; }
 .brand strong { display: block; font-size: 30px; font-weight: 800; line-height: 1.05; }
 .brand span { font-size: 14px; font-weight: 500; }
 .gates { display: flex; align-items: flex-end; gap: 4px; }
@@ -61,7 +95,7 @@ section[data-panel].open { display: block; animation: arrive 0.35s cubic-bezier(
 .flaps i.turn { animation: turn 0.42s cubic-bezier(0.3, 0.7, 0.3, 1) backwards; }
 @keyframes turn { 0% { transform: rotateX(-92deg); filter: brightness(1.9); } 100% { transform: rotateX(0); } }
 .big { font-size: clamp(38px, 6.4vw, 92px); }
-.big i { color: #fff; background: linear-gradient(#7a5bae 49.2%, #543a80 49.2%, #543a80 51%, #6a4c9c 51%); }
+.big i { color: #fff; background: linear-gradient(color-mix(in srgb, var(--accent) 82%, white) 49.2%, color-mix(in srgb, var(--accent) 80%, black) 49.2%, color-mix(in srgb, var(--accent) 80%, black) 51%, var(--accent) 51%); }
 .night .big i { color: #12322f; background: linear-gradient(#ffd56e 49.2%, #d99f2b 49.2%, #d99f2b 51%, #ffc647 51%); }
 .huge { font-size: clamp(64px, 8vw, 118px); flex-wrap: nowrap; }
 
@@ -150,7 +184,6 @@ section[data-panel].open { display: block; animation: arrive 0.35s cubic-bezier(
 .hour-read { margin: 8px 0 12px; font-size: 17px; min-height: 50px; }
 .money-grid { display: grid; grid-template-columns: minmax(270px, 320px) 1fr; gap: 24px; margin-top: 14px; }
 .money-grid .timetable { margin-top: 0; align-content: center; }
-#scene svg { width: 100%; height: auto; display: block; }
 .clock-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 34px; }
 .clock .pass-body { padding-bottom: 18px; }
 .flaps.loss i { color: var(--red); }
@@ -171,8 +204,6 @@ section[data-panel].open { display: block; animation: arrive 0.35s cubic-bezier(
 .gauge b { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--yellow); border: 4px solid #2d2542; transition: left 0.35s cubic-bezier(0.3, 0.8, 0.2, 1); z-index: 1; }
 #lab-say { font-size: 19px; font-weight: 600; margin-bottom: 10px; }
 .note { font-size: 14px; color: var(--soft); margin-top: 10px; }
-.orb { position: fixed; left: 0; top: 0; width: 120px; height: 120px; pointer-events: none; z-index: 1000; color: #ffc94a; filter: drop-shadow(0 0 26px rgba(255, 201, 74, 0.85)); }
-.orb .icon { width: 100%; height: 100%; fill: currentColor; stroke-width: 1.6; }
 
 /* ---------- explore ---------- */
 .counter { display: flex; flex-wrap: wrap; gap: 14px 28px; background: var(--paper); border-radius: 18px; padding: 18px 22px; margin: 14px 0 20px; }
@@ -237,6 +268,10 @@ td button { font-weight: 700; text-decoration: underline; }
 @keyframes twinkle { from { opacity: 0.25; } }
 
 @media (max-width: 980px) {
+  .brand { margin-right: auto; }
+  .skyline:not(.footline) { display: none; }
+  .footline { height: 90px; margin-top: -24px; }
+  .orbit { width: 52px; height: 52px; opacity: 0.6; }
   .owl { gap: 7px; }
   .owl svg { width: 56px; }
   .owl-hint { font-size: 12px; max-width: 86px; padding: 4px 8px; }

@@ -13,9 +13,10 @@ Taken from the owl. No black surfaces.
 The owl sits in the yellow bar with a written hint and is the only day/night switch.
 
 ## Money page and day/night change
-- Hour clock: a small sky (sun or moon by hour) beside the 24 columns; pointing, pressing or "Play the whole day" moves it.
+- Hour clock: the chosen hour paints the page background (sun or moon on the right half); pointing, pressing or "Play the whole day" moves it.
 - Break-even lab: three range inputs and a red/green gauge. What-if arithmetic only, labelled as such.
-- Switching view: the new sky spreads from the owl and a sun or moon crosses the page. Off when reduced motion is set.
+- Switching view: the new colours spread from the owl. Off when reduced motion is set.
+- City themes: choosing one city (Decision row, Money chip, or a single Explore filter) changes colours and shows its landmark. Mumbai marigold, Bengaluru green, Gurugram teal, Hyderabad rose. All cities keeps plum and yellow.
 
 ## Type
 Barlow Condensed for signs, figures and headings. Barlow for sentences. Tabular figures.
