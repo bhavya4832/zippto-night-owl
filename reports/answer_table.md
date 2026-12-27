@@ -1,17 +1,19 @@
-# Answer table: the 12 business questions
+# The 12 business questions: what the numbers mean
 
-Night = 00:00 to 04:00 IST. Since launch = 28 September 2026 onwards. Answers use cleaned, delivered orders (Q10 and Q11 count from the raw file).
-The answers come from `reports/answers.csv`; each query is copied exactly from its file in `sql/`. Run `python run_pipeline.py` to rebuild everything.
+Night means 00:00 to 04:00 IST. “Since launch” means from 28 September 2026 onward. Unless noted otherwise, the answers use cleaned, delivered orders. Q10 and Q11 use the raw file.
 
-**Note on costs (Q6 and Q7):** the cost sheet says the night store cost is spread over each store-night's orders. We spread it over each city's night orders. The total cost is the same, so the city and the night/day averages are the same.
+The reported answers come from reports/answers.csv, and the SQL below is copied from the files in sql/ without changes. To rebuild the outputs, run: python run_pipeline.py.
+
+A note on night store costs (Q6 and Q7): The cost sheet describes allocating the night store cost across each store-night’s orders. The queries instead pool this cost by city and spread it across each city’s night orders, including the cost of store-nights with zero orders. The total cost is the same, so the city and night/day averages are unchanged.
+
 
 ## Q1. How many delivered orders are there after cleaning (all 16 weeks)?
 
-| item | answer |
-|---|---|
-| delivered_orders | 316,981 |
+After cleaning the data, we were left with 316,981 delivered orders. This is the final count used for the delivered-order analysis across the full 16-week period.
 
-Query (`sql/q01.sql`):
+- Delivered orders: 316,981
+
+SQL query (unchanged):
 
 ```sql
 -- Q1: How many delivered orders are there after cleaning (all 16 weeks)?
@@ -21,16 +23,17 @@ FROM read_csv_auto('data/processed/orders_delivered.csv')
 WHERE status = 'DELIVERED';
 ```
 
+
 ## Q2. Net GMV (GMV minus refunds) by city since launch, ranked.
 
-| item | answer |
-|---|---|
-| Bengaluru | Rs 32,123,771.74 |
-| Mumbai | Rs 29,164,027.49 |
-| Gurugram | Rs 17,017,372.66 |
-| Hyderabad | Rs 16,815,852.52 |
+Bengaluru generated the highest net GMV since launch, followed by Mumbai. Gurugram and Hyderabad were relatively close. Net GMV here means GMV after subtracting the refund amount.
 
-Query (`sql/q02.sql`):
+- Bengaluru: Rs 32,123,771.74
+- Mumbai: Rs 29,164,027.49
+- Gurugram: Rs 17,017,372.66
+- Hyderabad: Rs 16,815,852.52
+
+SQL query (unchanged):
 
 ```sql
 -- Q2: Net GMV (GMV minus refunds) by city since launch, ranked.
@@ -42,13 +45,14 @@ GROUP BY city
 ORDER BY value DESC;
 ```
 
+
 ## Q3. Share of orders since launch that are night orders (%).
 
-| item | answer |
-|---|---|
-| night_share_pct | 16.89% |
+Night orders accounted for 16.89% of delivered orders since launch. In other words, roughly one in six delivered orders was placed during the midnight-to-4 AM window.
 
-Query (`sql/q03.sql`):
+- Night order share: 16.89%
+
+SQL query (unchanged):
 
 ```sql
 -- Q3: Share of orders since launch that are night orders (%).
@@ -58,14 +62,15 @@ FROM read_csv_auto('data/processed/orders_delivered.csv')
 WHERE created_at_ist >= TIMESTAMP '2026-09-28';
 ```
 
+
 ## Q4. Average order value (GMV) of night and of day orders since launch.
 
-| item | answer |
-|---|---|
-| night | Rs 475.08 |
-| day | Rs 575.30 |
+Night orders had a lower average GMV than daytime orders: Rs 475.08 compared with Rs 575.30. This means the average night basket was smaller in value.
 
-Query (`sql/q04.sql`):
+- Night: Rs 475.08
+- Day: Rs 575.30
+
+SQL query (unchanged):
 
 ```sql
 -- Q4: Average order value (GMV) of night and of day orders since launch.
@@ -76,14 +81,15 @@ GROUP BY item
 ORDER BY item DESC;
 ```
 
+
 ## Q5. On-time % (delivered within the promised minutes) for night and day orders since launch.
 
-| item | answer |
-|---|---|
-| night | 80.31% |
-| day | 66.58% |
+Night deliveries were more likely to arrive within the promised time. The on-time rate was 80.31% at night versus 66.58% during the day. This describes the delivery performance of completed orders.
 
-Query (`sql/q05.sql`):
+- Night: 80.31%
+- Day: 66.58%
+
+SQL query (unchanged):
 
 ```sql
 -- Q5: On-time % (delivered within the promised minutes) for night and day orders since launch.
@@ -95,14 +101,15 @@ GROUP BY item
 ORDER BY item DESC;
 ```
 
+
 ## Q6. Contribution margin per order for night and day orders since launch.
 
-| item | answer |
-|---|---|
-| night | Rs -21.52 |
-| day | Rs 97.17 |
+Night delivery lost Rs 21.52 per delivered order on average, while daytime delivery generated Rs 97.17 per order. The gap is substantial. The calculation uses the goods margin, delivery fee, rider and packaging costs, and allocated night store cost; it does not separately deduct refunds in this query.
 
-Query (`sql/q06.sql`):
+- Night: Rs -21.52
+- Day: Rs 97.17
+
+SQL query (unchanged):
 
 ```sql
 -- Q6: Contribution margin per order for night and day orders since launch.
@@ -137,18 +144,17 @@ margin AS (
 SELECT band AS item, round(avg(margin), 2) AS value FROM margin GROUP BY band ORDER BY band DESC;
 ```
 
+
 ## Q7. Which city has the most negative contribution margin per night order?
 
-**Answer: Hyderabad** (night margin per order: Rs -52.14)
+Hyderabad had the worst night contribution margin, losing Rs 52.14 per order on average. Gurugram was close behind at Rs 50.65 in losses. Mumbai and Bengaluru were much closer to break-even, with Bengaluru losing only Rs 1.77 per night order.
 
-| item | answer |
-|---|---|
-| Hyderabad | Rs -52.14 |
-| Gurugram | Rs -50.65 |
-| Mumbai | Rs -9.41 |
-| Bengaluru | Rs -1.77 |
+- Hyderabad: Rs -52.14
+- Gurugram: Rs -50.65
+- Mumbai: Rs -9.41
+- Bengaluru: Rs -1.77
 
-Query (`sql/q07.sql`):
+SQL query (unchanged):
 
 ```sql
 -- Q7: Which city has the most negative contribution margin per night order? (first row = answer)
@@ -182,13 +188,14 @@ margin AS (
 SELECT city AS item, round(avg(margin), 2) AS value FROM margin WHERE band = 'night' GROUP BY city ORDER BY value;
 ```
 
+
 ## Q8. Night repeat rate: of customers with a night order since launch, % who placed 2 or more.
 
-| item | answer |
-|---|---|
-| night_repeat_pct | 85.72% |
+Among customers who placed at least one delivered night order since launch, 85.72% placed two or more. This is the repeat rate among night customers, not the percentage of all assigned users who ordered at night.
 
-Query (`sql/q08.sql`):
+- Night repeat rate: 85.72%
+
+SQL query (unchanged):
 
 ```sql
 -- Q8: Night repeat rate: of customers with a night order since launch, % who placed 2 or more.
@@ -200,14 +207,15 @@ FROM (
   GROUP BY customer_id);
 ```
 
+
 ## Q9. Refund rate (refunded GMV as % of GMV) for night and day orders since launch.
 
-| item | answer |
-|---|---|
-| night | 2.719% |
-| day | 1.810% |
+Night orders had a higher refund rate by value: 2.719% of GMV was refunded, compared with 1.810% during the day. This is based on refund amounts, not the number of refunded orders.
 
-Query (`sql/q09.sql`):
+- Night: 2.719%
+- Day: 1.810%
+
+SQL query (unchanged):
 
 ```sql
 -- Q9: Refund rate (refunded GMV as % of GMV) for night and day orders since launch.
@@ -219,13 +227,14 @@ GROUP BY item
 ORDER BY item DESC;
 ```
 
+
 ## Q10. How many duplicate order rows were removed?
 
-| item | answer |
-|---|---|
-| duplicate_rows | 3,702 |
+The raw file contained 3,702 duplicate rows by the report's definition: total rows minus distinct order IDs. Refund transactions have their own IDs ending in '-R', so they are treated as distinct IDs in this count.
 
-Query (`sql/q10.sql`):
+- Duplicate rows: 3,702
+
+SQL query (unchanged):
 
 ```sql
 -- Q10: How many duplicate order rows were removed?
@@ -234,13 +243,14 @@ SELECT 'duplicate_rows' AS item, count(*) - count(DISTINCT order_id) AS value
 FROM read_csv('data/raw/orders.csv', header = true, all_varchar = true);
 ```
 
+
 ## Q11. How many raw rows have timestamps stamped in UTC?
 
-| item | answer |
-|---|---|
-| utc_rows | 102,224 |
+A total of 102,224 raw rows had timestamps ending in 'Z', which the query uses to identify UTC-stamped records. This count comes from the raw file before cleaning.
 
-Query (`sql/q11.sql`):
+- UTC-stamped rows: 102,224
+
+SQL query (unchanged):
 
 ```sql
 -- Q11: How many raw rows have timestamps stamped in UTC?
@@ -250,17 +260,16 @@ FROM read_csv('data/raw/orders.csv', header = true, all_varchar = true)
 WHERE created_at LIKE '%Z';
 ```
 
+
 ## Q12. Night orders per assigned user since launch, free delivery vs control, and the % lift.
 
-**Answer:**
+The free-delivery group placed 0.7467 delivered night orders per assigned user, compared with 0.6501 in the control group. That is a 14.85% relative lift. Importantly, all assigned users are included, even those who placed no night orders.
 
-| item | answer |
-|---|---|
-| free_delivery | 0.7467 |
-| control | 0.6501 |
-| lift_pct | 14.85 |
+- Free delivery: 0.7467
+- Control: 0.6501
+- Relative lift: 14.85%
 
-Query (`sql/q12.sql`):
+SQL query (unchanged):
 
 ```sql
 -- Q12: Night orders per assigned user since launch, free delivery vs control, and the % lift.
